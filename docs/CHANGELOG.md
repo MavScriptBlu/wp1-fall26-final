@@ -1,0 +1,19 @@
+# Changelog
+
+## 1.0.0 - 2026-12-07
+
+First full version for the Web Programming 1 final.
+
+### Added
+- Minimal API on .NET 10 with full CRUD for machines and readings
+- Azure Table Storage repository using `Azure.Data.Tables`, one shared `TableServiceClient`
+- Readings partitioned by machine with newest-first row keys
+- Payload parser that checks every field and reports every problem at once
+- Alert evaluator with warning and critical lines for spindle temp, load and vibration (on the line counts as over)
+- Background simulator for four CNC machines, with random spikes and breakdowns
+- Startup initializer that makes the tables and seeds the starter machines
+- `/health` endpoint backed by a real storage ping
+- Live dashboard with gauges, alert colors, floor summary and a history panel
+- 87 xUnit tests, including Azurite integration tests for the real repository
+- GitHub Actions workflow: build, test, publish, deploy, then smoke test `/health`
+- Docs: brief and changes, architecture, rubric map, Azure setup, demo script

@@ -1,0 +1,32 @@
+using Microsoft.Extensions.Options;
+using ShopFloorTelemetry.Api.Models;
+using ShopFloorTelemetry.Api.Options;
+using ShopFloorTelemetry.Api.Services;
+
+namespace ShopFloorTelemetry.Api.Endpoints;
+
+/* ==========================================================
+   DASHBOARD ENDPOINTS
+   What the live board polls every few seconds
+   ========================================================== */
+
+/// <summary>
+/// /api/dashboard gives one tile per machine, /api/thresholds tells the gauges where to turn yellow and red.
+/// </summary>
+public static class DashboardEndpoints
+{
+    public static IEndpointRouteBuilder MapDashboardEndpoints(this IEndpointRouteBuilder routes)
+    {
+        routes.MapGet("/api/dashboard", async (ITelemetryService telemetryService, CancellationToken cancellationToken) =>
+        {
+            List<DashboardTile> tiles = await telemetryService.GetDashboardAsync(cancellationToken);
+            return Results.Ok(tiles);
+        }).WithTags("Dashboard");
+
+        // the front end reads the same numbers the server grades with, so colors never disagree
+        routes.MapGet("/api/thresholds", (IOptions<AlertThresholdOptions> thresholds) => Results.Ok(thresholds.Value))
+            .WithTags("Dashboard");
+
+        return routes;
+    }
+}

@@ -1,0 +1,82 @@
+### ==========================================================
+### SHOP FLOOR TELEMETRY HUB: sample calls
+### swap the host for the azurewebsites.net URL when demoing live
+### ==========================================================
+@host = http://localhost:5203
+
+### health
+GET {{host}}/health
+
+### list machines
+GET {{host}}/api/machines
+
+### register a machine
+POST {{host}}/api/machines
+Content-Type: application/json
+
+{
+  "machineId": "okuma-lb3000-01",
+  "displayName": "Okuma LB3000",
+  "machineType": "CNC Lathe",
+  "location": "Cell D"
+}
+
+### edit it
+PUT {{host}}/api/machines/okuma-lb3000-01
+Content-Type: application/json
+
+{
+  "displayName": "Okuma LB3000 EX II",
+  "machineType": "CNC Lathe",
+  "location": "Cell D"
+}
+
+### send a hot packet (comes back Critical)
+POST {{host}}/api/readings
+Content-Type: application/json
+
+{
+  "machineId": "okuma-lb3000-01",
+  "spindleTemperatureCelsius": 85,
+  "spindleLoadPercent": 62,
+  "vibrationMillimetersPerSecond": 2.1,
+  "spindleSpeedRpm": 4200,
+  "status": "Running"
+}
+
+### send a junk packet (400 with every problem listed)
+POST {{host}}/api/readings
+Content-Type: application/json
+
+{
+  "machineId": "x",
+  "spindleTemperatureCelsius": 900,
+  "status": "melting"
+}
+
+### newest readings for the machine
+GET {{host}}/api/machines/okuma-lb3000-01/readings?take=5
+
+### fix a reading (paste a readingId from above)
+PUT {{host}}/api/machines/okuma-lb3000-01/readings/PASTE-READING-ID
+Content-Type: application/json
+
+{
+  "spindleTemperatureCelsius": 48,
+  "spindleLoadPercent": 62,
+  "vibrationMillimetersPerSecond": 2.1,
+  "spindleSpeedRpm": 4200,
+  "status": "Running"
+}
+
+### delete a reading
+DELETE {{host}}/api/machines/okuma-lb3000-01/readings/PASTE-READING-ID
+
+### delete the machine (and all its readings)
+DELETE {{host}}/api/machines/okuma-lb3000-01
+
+### dashboard tiles
+GET {{host}}/api/dashboard
+
+### alert lines
+GET {{host}}/api/thresholds

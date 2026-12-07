@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shop Floor Telemetry Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Kalam:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="dashboard.css" />
+</head>
+<body>
+  <!-- ======================================================
+       HEADER: title, live dot, last refresh time
+       ====================================================== -->
+  <header class="top-bar">
+    <div>
+      <h1 class="shimmer-title">Shop Floor Telemetry Hub</h1>
+      <p class="subtitle">Live spindle temp, load and vibration for every machine on the floor</p>
+    </div>
+    <div class="live-box">
+      <span id="live-dot" class="live-dot" aria-hidden="true"></span>
+      <span id="live-text">Connecting...</span>
+    </div>
+  </header>
+
+  <!-- ======================================================
+       SUMMARY: quick counts across the floor
+       ====================================================== -->
+  <section class="summary" aria-label="Floor summary">
+    <div class="summary-card"><span class="summary-number" id="count-normal">0</span><span class="summary-label">Normal</span></div>
+    <div class="summary-card"><span class="summary-number" id="count-warning">0</span><span class="summary-label">Warning</span></div>
+    <div class="summary-card"><span class="summary-number" id="count-critical">0</span><span class="summary-label">Critical</span></div>
+    <div class="summary-card"><span class="summary-number" id="count-stale">0</span><span class="summary-label">Quiet</span></div>
+  </section>
+
+  <main class="layout">
+    <!-- machine cards get drawn in here by dashboard.js -->
+    <section id="machine-grid" class="machine-grid" aria-live="polite"></section>
+
+    <!-- ======================================================
+         HISTORY PANEL: click a card to see its recent readings
+         ====================================================== -->
+    <aside class="history-panel">
+      <h2 id="history-title">Pick a machine</h2>
+      <p class="muted" id="history-hint">Click any machine card to see its last 15 readings.</p>
+      <table class="history-table" id="history-table" hidden>
+        <thead>
+          <tr><th>Time</th><th>Temp C</th><th>Load %</th><th>Vib mm/s</th><th>Status</th><th>Alert</th></tr>
+        </thead>
+        <tbody id="history-body"></tbody>
+      </table>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    Built by Blu for Web Programming 1 &middot; ASP.NET Core on Azure App Service &middot; Azure Table Storage &middot;
+    <a href="/health">/health</a>
+  </footer>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>

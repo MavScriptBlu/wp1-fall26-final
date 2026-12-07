@@ -1,0 +1,125 @@
+# ==========================================================
+# BUILD, TEST & DEPLOY TO AZURE
+# push to main = build, test, ship. PRs into main = build and test only
+# ==========================================================
+name: Build, Test & Deploy to Azure
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# one deploy at a time so two pushes can't fight over the same app
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_VERSION: "10.0.x"
+  # change this in repo Settings > Variables if the app name had to change
+  AZURE_WEBAPP_NAME: ${{ vars.AZURE_WEBAPP_NAME || 'shopfloor-telemetry-blu' }}
+
+jobs:
+  # --------------------------------------------------------
+  # JOB 1: build and run every test. Nothing ships if this fails
+  # --------------------------------------------------------
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # local Table Storage so the integration tests hit the real SDK code, not just fakes
+      - name: Start Azurite (Table Storage emulator)
+        run: |
+          docker run -d --name azurite -p 10002:10002 \
+            mcr.microsoft.com/azure-storage/azurite \
+            azurite-table --tableHost 0.0.0.0 --skipApiVersionCheck --loose
+          sleep 5
+
+      - name: Restore Dependencies
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore --configuration Release
+
+      - name: Run Automated Tests
+        env:
+          AZURITE_TABLES_CONNECTION: "UseDevelopmentStorage=true"
+        run: dotnet test --no-restore --configuration Release --verbosity normal --logger "trx;LogFileName=test-results.trx"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: "**/TestResults/*.trx"
+
+      - name: Publish Artifacts
+        if: github.event_name != 'pull_request'
+        run: dotnet publish src/ShopFloorTelemetry.Api/ShopFloorTelemetry.Api.csproj --configuration Release --output ./publish
+
+      - name: Upload publish folder
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: telemetry-app
+          path: ./publish
+
+  # --------------------------------------------------------
+  # JOB 2: deploy. Only runs on main, and only after tests pass
+  # --------------------------------------------------------
+  deploy:
+    needs: build-and-test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://${{ env.AZURE_WEBAPP_NAME }}.azurewebsites.net
+    env:
+      HAS_PUBLISH_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE != '' }}
+    steps:
+      # until the secret is added the deploy steps skip with a heads up instead of a red X
+      - name: Check for publish profile
+        if: env.HAS_PUBLISH_PROFILE != 'true'
+        run: echo "::warning::AZURE_WEBAPP_PUBLISH_PROFILE secret is missing, so deploy was skipped. Add it, then re-run this workflow."
+
+      - name: Download publish folder
+        if: env.HAS_PUBLISH_PROFILE == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: telemetry-app
+          path: ./publish
+
+      - name: Deploy to Azure WebApp
+        if: env.HAS_PUBLISH_PROFILE == 'true'
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: ./publish
+
+      # free tier cold starts are slow, so give it a couple minutes before calling it broken
+      - name: Smoke test /health
+        if: env.HAS_PUBLISH_PROFILE == 'true'
+        run: |
+          url="https://${AZURE_WEBAPP_NAME}.azurewebsites.net/health"
+          for attempt in $(seq 1 24); do
+            status=$(curl -s -o /dev/null -w "%{http_code}" "$url" || true)
+            echo "Attempt $attempt: $url returned $status"
+            if [ "$status" = "200" ]; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::Health check never came back 200"
+          exit 1

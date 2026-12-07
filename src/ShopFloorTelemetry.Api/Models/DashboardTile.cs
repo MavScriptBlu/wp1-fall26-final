@@ -1,0 +1,17 @@
+namespace ShopFloorTelemetry.Api.Models;
+
+/* ==========================================================
+   DASHBOARD TILE
+   One card on the live board: the machine plus its newest reading
+   ========================================================== */
+
+/// <summary>
+/// Everything the dashboard needs for one machine card in a single object.
+/// LatestReading is null when a machine hasn't checked in yet.
+/// </summary>
+public class DashboardTile
+{
+    public Machine Machine { get; set; } = new Machine();
+    public MachineReading? LatestReading { get; set; }
+    public bool IsStale { get; set; }
+}
