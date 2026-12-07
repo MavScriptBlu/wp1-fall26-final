@@ -27,6 +27,14 @@ npm install -g azurite
 azurite-table --skipApiVersionCheck --loose
 ```
 
+Or run Azurite in a container with Podman instead of npm:
+
+```powershell
+podman run -d --name azurite -p 10002:10002 mcr.microsoft.com/azure-storage/azurite azurite-table --tableHost 0.0.0.0 --skipApiVersionCheck --loose
+```
+
+(GitHub Actions uses Docker for this step because that's what the runner has. Your machine doesn't need Docker.)
+
 Then in another terminal:
 
 ```powershell

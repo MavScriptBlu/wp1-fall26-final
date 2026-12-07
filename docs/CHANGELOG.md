@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 - 2026-12-07
+
+### Added
+- Podman command for running Azurite locally in the README
+
 ## 1.0.0 - 2026-12-07
 
 First full version for the Web Programming 1 final.
