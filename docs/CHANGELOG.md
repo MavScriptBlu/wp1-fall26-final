@@ -5,6 +5,10 @@
 ### Added
 - Podman command for running Azurite locally in the README
 
+### Changed
+- Pulled the Azure setup and demo notes out of the repo, they were prep notes, not project docs
+- Cleaned up README and workflow wording
+
 ## 1.0.0 - 2026-12-07
 
 First full version for the Web Programming 1 final.

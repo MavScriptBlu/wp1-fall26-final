@@ -27,6 +27,6 @@ My twist on it is the subject: instead of drones or weather stations, it watches
 1. **.NET 10 instead of .NET 8.** The sample workflow says 8.0, but .NET 8 support ended in November 2026 and our class projects this semester are already on .NET 10. So the project, tests and workflow all use .NET 10.
 2. **Azurite in the pipeline.** On top of the unit tests, CI starts Azurite (Microsoft's local Table Storage emulator) so the real repository code gets tested against real Table Storage behavior, without touching the live account.
 3. **Smoke test after deploy.** The workflow hits `/health` on the live site after it deploys and fails if it doesn't come back 200.
-4. **Connection string in App Settings, managed identity ready.** The app reads `TableStorage__ConnectionString` from App Settings. It also supports `TableStorage__ServiceUri` with managed identity, so the secret can go away completely. Setup for both is in [azure-setup.md](azure-setup.md).
+4. **Connection string in App Settings, managed identity ready.** The app reads `TableStorage__ConnectionString` from App Settings. It also supports `TableStorage__ServiceUri` with managed identity, so the secret can go away completely.
 
 No auth, per the scope guardrail.

@@ -15,7 +15,6 @@ Where each rubric line lives in the repo.
 - Live on Azure App Service: `https://shopfloor-telemetry-blu.azurewebsites.net`
 - Connection string comes from the `TableStorage__ConnectionString` App Setting, nothing hardcoded ([Program.cs](../src/ShopFloorTelemetry.Api/Program.cs))
 - If storage is down at startup the app still boots and `/health` reports Unhealthy instead of crashing ([StorageInitializer.cs](../src/ShopFloorTelemetry.Api/Services/StorageInitializer.cs))
-- Setup steps: [azure-setup.md](azure-setup.md)
 
 ## 3. Data Tier & Persistence (15 pts)
 

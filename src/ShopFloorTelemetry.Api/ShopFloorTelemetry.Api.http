@@ -1,6 +1,6 @@
 ### ==========================================================
 ### SHOP FLOOR TELEMETRY HUB: sample calls
-### swap the host for the azurewebsites.net URL when demoing live
+### host flips to the live Azure URL for the demo
 ### ==========================================================
 @host = http://localhost:5203
 

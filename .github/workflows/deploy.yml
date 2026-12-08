@@ -21,7 +21,7 @@ concurrency:
 
 env:
   DOTNET_VERSION: "10.0.x"
-  # change this in repo Settings > Variables if the app name had to change
+  # app name comes from the AZURE_WEBAPP_NAME repo variable, this is the fallback
   AZURE_WEBAPP_NAME: ${{ vars.AZURE_WEBAPP_NAME || 'shopfloor-telemetry-blu' }}
 
 jobs:
@@ -90,10 +90,10 @@ jobs:
     env:
       HAS_PUBLISH_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE != '' }}
     steps:
-      # until the secret is added the deploy steps skip with a heads up instead of a red X
+      # no secret yet = deploy steps skip with a heads up instead of a red X
       - name: Check for publish profile
         if: env.HAS_PUBLISH_PROFILE != 'true'
-        run: echo "::warning::AZURE_WEBAPP_PUBLISH_PROFILE secret is missing, so deploy was skipped. Add it, then re-run this workflow."
+        run: echo "::warning::AZURE_WEBAPP_PUBLISH_PROFILE secret not set yet, deploy skipped."
 
       - name: Download publish folder
         if: env.HAS_PUBLISH_PROFILE == 'true'

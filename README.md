@@ -18,30 +18,23 @@ I picked this because I came from machining. Watching spindle temp and vibration
 - **GitHub Actions**: build, test, then deploy to Azure only if the tests pass
 - **`/health`** endpoint that only says Healthy if storage actually answers
 
-## Run it on your machine
+## Running it locally
 
-You need the .NET 10 SDK and Azurite (the local Table Storage emulator).
-
-```powershell
-npm install -g azurite
-azurite-table --skipApiVersionCheck --loose
-```
-
-Or run Azurite in a container with Podman instead of npm:
+Needs the .NET 10 SDK and Azurite (the local Table Storage emulator). I run Azurite with Podman:
 
 ```powershell
 podman run -d --name azurite -p 10002:10002 mcr.microsoft.com/azure-storage/azurite azurite-table --tableHost 0.0.0.0 --skipApiVersionCheck --loose
 ```
 
-(GitHub Actions uses Docker for this step because that's what the runner has. Your machine doesn't need Docker.)
+(npm works too: `npm install -g azurite` then `azurite-table --skipApiVersionCheck --loose`. The GitHub Actions runner uses Docker for this step since that's what it ships with.)
 
-Then in another terminal:
+Then start the app:
 
 ```powershell
 dotnet run --project src/ShopFloorTelemetry.Api
 ```
 
-Open the URL it prints. Development settings point at Azurite already (`UseDevelopmentStorage=true`), so there's nothing else to set up. Four starter machines get seeded on first run and the simulator starts sending packets.
+Development settings already point at Azurite (`UseDevelopmentStorage=true`). Four starter machines get seeded on first run and the simulator starts sending packets.
 
 ## Run the tests
 
@@ -49,7 +42,7 @@ Open the URL it prints. Development settings point at Azurite already (`UseDevel
 dotnet test
 ```
 
-The Azurite tests skip themselves unless `AZURITE_TABLES_CONNECTION` is set. To run all of them with Azurite going:
+The Azurite tests skip themselves unless `AZURITE_TABLES_CONNECTION` is set. With Azurite running, this runs all of them:
 
 ```powershell
 $env:AZURITE_TABLES_CONNECTION = "UseDevelopmentStorage=true"
@@ -81,13 +74,11 @@ Sample calls are in [src/ShopFloorTelemetry.Api/ShopFloorTelemetry.Api.http](src
 - [Project brief and changes](docs/final-project-brief.md)
 - [Architecture and data design](docs/architecture.md)
 - [Rubric map](docs/rubric-map.md)
-- [Azure setup commands](docs/azure-setup.md)
-- [Demo script](docs/demo-script.md)
 - [Changelog](docs/CHANGELOG.md)
 
 ## Config
 
-Nothing secret lives in this repo. In Azure everything comes from App Settings:
+Nothing secret lives in this repo. In Azure everything comes from app settings:
 
 | App Setting | What it's for |
 | --- | --- |

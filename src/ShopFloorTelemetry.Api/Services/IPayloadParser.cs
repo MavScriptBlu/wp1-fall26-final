@@ -7,7 +7,7 @@ namespace ShopFloorTelemetry.Api.Services;
    ========================================================== */
 
 /// <summary>
-/// Turns a raw packet into a clean reading, or tells you every reason it can't.
+/// Turns a raw packet into a clean reading, or lists every reason it can't.
 /// </summary>
 public interface IPayloadParser
 {

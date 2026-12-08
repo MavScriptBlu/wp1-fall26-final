@@ -17,7 +17,7 @@ public class Machine
 }
 
 /// <summary>
-/// What the API takes in when you create or update a machine.
+/// What the API takes in on a machine create or update.
 /// </summary>
 public class MachineRequest
 {
