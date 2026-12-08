@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Azure.Data.Tables;
 using Azure.Identity;
+using Azure.Storage.Blobs;
 using Microsoft.Extensions.Options;
 using ShopFloorTelemetry.Api.Data;
 using ShopFloorTelemetry.Api.Endpoints;
@@ -36,31 +37,58 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.Configure<AlertThresholdOptions>(builder.Configuration.GetSection(AlertThresholdOptions.SectionName));
 builder.Services.Configure<SimulatorOptions>(builder.Configuration.GetSection(SimulatorOptions.SectionName));
 builder.Services.Configure<TableStorageOptions>(builder.Configuration.GetSection(TableStorageOptions.SectionName));
+builder.Services.Configure<BlobStorageOptions>(builder.Configuration.GetSection(BlobStorageOptions.SectionName));
 
-/* -------------------- azure table storage -------------------- */
-// ONE TableServiceClient for the whole app. The SDK is built to be shared, a new one per request wastes connections
-builder.Services.AddSingleton<TableServiceClient>(serviceProvider =>
+/* -------------------- storage -------------------- */
+// Storage__Provider picks the repository: Table (my own Azure, Azurite) or Blob (the class subscription)
+StorageOptions storageChoice = builder.Configuration.GetSection(StorageOptions.SectionName).Get<StorageOptions>() ?? new StorageOptions();
+
+if (storageChoice.UsesBlob)
 {
-    TableStorageOptions storageOptions = serviceProvider.GetRequiredService<IOptions<TableStorageOptions>>().Value;
-
-    if (!string.IsNullOrWhiteSpace(storageOptions.ServiceUri))
+    // ONE BlobServiceClient for the whole app, same reason as the table client below
+    builder.Services.AddSingleton<BlobServiceClient>(serviceProvider =>
     {
-        // managed identity path, no secret anywhere
-        return new TableServiceClient(new Uri(storageOptions.ServiceUri), new DefaultAzureCredential());
-    }
+        BlobStorageOptions blobOptions = serviceProvider.GetRequiredService<IOptions<BlobStorageOptions>>().Value;
 
-    if (!string.IsNullOrWhiteSpace(storageOptions.ConnectionString))
+        if (!string.IsNullOrWhiteSpace(blobOptions.ServiceUri))
+        {
+            // managed identity path, no secret anywhere. AZURE_CLIENT_ID picks the user-assigned identity
+            return new BlobServiceClient(new Uri(blobOptions.ServiceUri), new DefaultAzureCredential());
+        }
+
+        if (!string.IsNullOrWhiteSpace(blobOptions.ConnectionString))
+        {
+            return new BlobServiceClient(blobOptions.ConnectionString);
+        }
+
+        throw new InvalidOperationException("Blob storage picked but BlobStorage__ServiceUri / BlobStorage__ConnectionString isn't set.");
+    });
+    builder.Services.AddScoped<ITelemetryRepository, BlobTelemetryRepository>();
+}
+else
+{
+    // ONE TableServiceClient for the whole app. The SDK is built to be shared, a new one per request wastes connections
+    builder.Services.AddSingleton<TableServiceClient>(serviceProvider =>
     {
-        return new TableServiceClient(storageOptions.ConnectionString);
-    }
+        TableStorageOptions tableOptions = serviceProvider.GetRequiredService<IOptions<TableStorageOptions>>().Value;
 
-    throw new InvalidOperationException(
-        "No storage configured. Set TableStorage__ConnectionString (or TableStorage__ServiceUri) in App Settings.");
-});
+        if (!string.IsNullOrWhiteSpace(tableOptions.ServiceUri))
+        {
+            return new TableServiceClient(new Uri(tableOptions.ServiceUri), new DefaultAzureCredential());
+        }
+
+        if (!string.IsNullOrWhiteSpace(tableOptions.ConnectionString))
+        {
+            return new TableServiceClient(tableOptions.ConnectionString);
+        }
+
+        throw new InvalidOperationException("Table storage picked but TableStorage__ConnectionString / TableStorage__ServiceUri isn't set.");
+    });
+    builder.Services.AddScoped<ITelemetryRepository, TableTelemetryRepository>();
+}
 
 /* -------------------- app services -------------------- */
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddScoped<ITelemetryRepository, TableTelemetryRepository>();
 builder.Services.AddScoped<IPayloadParser, PayloadParser>();
 builder.Services.AddScoped<IAlertEvaluator, AlertEvaluator>();
 builder.Services.AddScoped<ITelemetryService, TelemetryService>();
@@ -68,7 +96,7 @@ builder.Services.AddScoped<ITelemetryService, TelemetryService>();
 builder.Services.AddHostedService<StorageInitializer>();
 builder.Services.AddHostedService<MockTelemetrySimulator>();
 
-builder.Services.AddHealthChecks().AddCheck<TableStorageHealthCheck>("table-storage");
+builder.Services.AddHealthChecks().AddCheck<StorageHealthCheck>("storage");
 builder.Services.AddProblemDetails();
 
 WebApplication app = builder.Build();
@@ -83,7 +111,7 @@ app.MapMachineEndpoints();
 app.MapReadingEndpoints();
 app.MapDashboardEndpoints();
 
-app.Logger.LogInformation("Shop Floor Telemetry Hub starting in {Environment}", app.Environment.EnvironmentName);
+app.Logger.LogInformation("Shop Floor Telemetry Hub starting in {Environment} on {StorageProvider} storage", app.Environment.EnvironmentName, storageChoice.Provider);
 
 app.Run();
 

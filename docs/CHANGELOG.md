@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 - 2026-12-07
+
+### Added
+- Blob Storage version of the repository (`Storage__Provider=Blob`), since my class identity only has blob access
+- Dockerfile and a Container Apps deploy (`scripts/deploy-app.py`) for my assigned `wp1-s06-api` app
+- Blob integration tests against Azurite (92 tests total)
+
+### Changed
+- Pipeline deploys with OIDC + the class container registry instead of an App Service publish profile
+- Health check works for either storage version
+
 ## 1.0.1 - 2026-12-07
 
 ### Added

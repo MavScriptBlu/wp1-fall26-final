@@ -4,18 +4,18 @@ using ShopFloorTelemetry.Api.Data;
 namespace ShopFloorTelemetry.Api.Health;
 
 /* ==========================================================
-   TABLE STORAGE HEALTH CHECK
+   STORAGE HEALTH CHECK
    /health only says Healthy if storage actually answers
    ========================================================== */
 
 /// <summary>
-/// Pings storage through the repository. App Service's health check and the grader can both hit /health.
+/// Pings storage through the repository, so it works the same for Table or Blob.
 /// </summary>
-public class TableStorageHealthCheck : IHealthCheck
+public class StorageHealthCheck : IHealthCheck
 {
     private readonly ITelemetryRepository _repository;
 
-    public TableStorageHealthCheck(ITelemetryRepository repository)
+    public StorageHealthCheck(ITelemetryRepository repository)
     {
         _repository = repository;
     }
@@ -24,7 +24,7 @@ public class TableStorageHealthCheck : IHealthCheck
     {
         bool isReachable = await _repository.PingAsync(cancellationToken);
         return isReachable
-            ? HealthCheckResult.Healthy("Table Storage is reachable")
-            : HealthCheckResult.Unhealthy("Table Storage did not answer");
+            ? HealthCheckResult.Healthy("Storage is reachable")
+            : HealthCheckResult.Unhealthy("Storage did not answer");
     }
 }

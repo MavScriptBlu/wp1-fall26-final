@@ -55,11 +55,11 @@ public class StorageInitializer : IHostedService
             {
                 await repository.AddMachineAsync(machine, cancellationToken);
             }
-            _logger.LogInformation("Seeded {MachineCount} starter machines on an empty table", StarterMachines.Count);
+            _logger.LogInformation("Seeded {MachineCount} starter machines into empty storage", StarterMachines.Count);
         }
         catch (Exception exception)
         {
-            _logger.LogError(exception, "Storage setup failed at startup. Check the TableStorage settings in App Settings");
+            _logger.LogError(exception, "Storage setup failed at startup, storage settings look wrong or unreachable");
         }
     }
 

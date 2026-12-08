@@ -1,5 +1,5 @@
 # ==========================================================
-# BUILD, TEST & DEPLOY TO AZURE
+# BUILD, TEST & DEPLOY TO AZURE CONTAINER APPS
 # push to main = build, test, ship. PRs into main = build and test only
 # ==========================================================
 name: Build, Test & Deploy to Azure
@@ -21,8 +21,6 @@ concurrency:
 
 env:
   DOTNET_VERSION: "10.0.x"
-  # app name comes from the AZURE_WEBAPP_NAME repo variable, this is the fallback
-  AZURE_WEBAPP_NAME: ${{ vars.AZURE_WEBAPP_NAME || 'shopfloor-telemetry-blu' }}
 
 jobs:
   # --------------------------------------------------------
@@ -39,12 +37,12 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      # local Table Storage so the integration tests hit the real SDK code, not just fakes
-      - name: Start Azurite (Table Storage emulator)
+      # local Blob + Table Storage so the integration tests hit the real SDK code, not just fakes
+      - name: Start Azurite (storage emulator)
         run: |
-          docker run -d --name azurite -p 10002:10002 \
+          docker run -d --name azurite -p 10000:10000 -p 10002:10002 \
             mcr.microsoft.com/azure-storage/azurite \
-            azurite-table --tableHost 0.0.0.0 --skipApiVersionCheck --loose
+            azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --skipApiVersionCheck --loose
           sleep 5
 
       - name: Restore Dependencies
@@ -56,6 +54,7 @@ jobs:
       - name: Run Automated Tests
         env:
           AZURITE_TABLES_CONNECTION: "UseDevelopmentStorage=true"
+          AZURITE_BLOBS_CONNECTION: "UseDevelopmentStorage=true"
         run: dotnet test --no-restore --configuration Release --verbosity normal --logger "trx;LogFileName=test-results.trx"
 
       - name: Upload test results
@@ -65,61 +64,104 @@ jobs:
           name: test-results
           path: "**/TestResults/*.trx"
 
-      - name: Publish Artifacts
-        if: github.event_name != 'pull_request'
-        run: dotnet publish src/ShopFloorTelemetry.Api/ShopFloorTelemetry.Api.csproj --configuration Release --output ./publish
-
-      - name: Upload publish folder
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: telemetry-app
-          path: ./publish
+      # proves the Dockerfile still builds on every push and PR, before anything ships
+      - name: Build container image (no push)
+        run: docker build -t telemetry-hub:ci .
 
   # --------------------------------------------------------
-  # JOB 2: deploy. Only runs on main, and only after tests pass
+  # JOB 2: build the image, push it to the class registry, roll the container app
+  # only on main, and only after every test passed
   # --------------------------------------------------------
   deploy:
     needs: build-and-test
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: production
-      url: https://${{ env.AZURE_WEBAPP_NAME }}.azurewebsites.net
+    timeout-minutes: 30
+    # OIDC login: Azure trusts this repo directly, no password stored anywhere
+    permissions:
+      contents: read
+      id-token: write
     env:
-      HAS_PUBLISH_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE != '' }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+      CONTAINER_ENVIRONMENT: ${{ vars.CONTAINER_ENVIRONMENT }}
+      API_APP: ${{ vars.API_APP }}
+      ACR_SERVER: ${{ vars.ACR_SERVER }}
+      RUNTIME_IDENTITY_ID: ${{ vars.RUNTIME_IDENTITY_ID }}
+      RUNTIME_CLIENT_ID: ${{ vars.RUNTIME_CLIENT_ID }}
+      BLOB_SERVICE_URI: ${{ vars.BLOB_SERVICE_URI }}
+      BLOB_CONTAINER: ${{ vars.BLOB_CONTAINER }}
+      IMAGE_NAME: ${{ vars.ACR_SERVER }}/${{ vars.IMAGE_PREFIX }}/api:${{ github.sha }}
+      HAS_AZURE_SETTINGS: ${{ vars.AZURE_CLIENT_ID != '' }}
     steps:
-      # no secret yet = deploy steps skip with a heads up instead of a red X
-      - name: Check for publish profile
-        if: env.HAS_PUBLISH_PROFILE != 'true'
-        run: echo "::warning::AZURE_WEBAPP_PUBLISH_PROFILE secret not set yet, deploy skipped."
+      # no repo variables yet = deploy skips with a heads up instead of a red X
+      - name: Check for Azure settings
+        if: env.HAS_AZURE_SETTINGS != 'true'
+        run: echo "::warning::Azure repo variables not set yet, deploy skipped."
 
-      - name: Download publish folder
-        if: env.HAS_PUBLISH_PROFILE == 'true'
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+        if: env.HAS_AZURE_SETTINGS == 'true'
+
+      - name: Azure login (OIDC)
+        if: env.HAS_AZURE_SETTINGS == 'true'
+        uses: azure/login@v2
         with:
-          name: telemetry-app
-          path: ./publish
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Deploy to Azure WebApp
-        if: env.HAS_PUBLISH_PROFILE == 'true'
-        uses: azure/webapps-deploy@v3
-        with:
-          app-name: ${{ env.AZURE_WEBAPP_NAME }}
-          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
-          package: ./publish
+      - name: Log in to the class registry
+        if: env.HAS_AZURE_SETTINGS == 'true'
+        env:
+          ACR_NAME: ${{ vars.ACR_NAME }}
+        run: az acr login --name "$ACR_NAME"
 
-      # free tier cold starts are slow, so give it a couple minutes before calling it broken
-      - name: Smoke test /health
-        if: env.HAS_PUBLISH_PROFILE == 'true'
+      # tagged with the commit sha so every deploy is a fixed image we can roll back to
+      - name: Build and push image
+        if: env.HAS_AZURE_SETTINGS == 'true'
         run: |
-          url="https://${AZURE_WEBAPP_NAME}.azurewebsites.net/health"
+          docker build -t "$IMAGE_NAME" .
+          docker push "$IMAGE_NAME"
+
+      - name: Deploy to Azure Container App
+        if: env.HAS_AZURE_SETTINGS == 'true'
+        run: python3 scripts/deploy-app.py
+
+      - name: Wait for the new revision
+        if: env.HAS_AZURE_SETTINGS == 'true'
+        run: |
+          for attempt in $(seq 1 60); do
+            state=$(az containerapp show -g "$RESOURCE_GROUP" -n "$API_APP" --query properties.provisioningState -o tsv)
+            latest=$(az containerapp show -g "$RESOURCE_GROUP" -n "$API_APP" --query properties.latestRevisionName -o tsv)
+            ready=$(az containerapp show -g "$RESOURCE_GROUP" -n "$API_APP" --query properties.latestReadyRevisionName -o tsv)
+            echo "Attempt $attempt/60: state=$state latest=$latest ready=$ready"
+            if [ "$state" = Failed ]; then
+              az containerapp revision list -g "$RESOURCE_GROUP" -n "$API_APP" -o table
+              exit 1
+            fi
+            if [ "$state" = Succeeded ] && [ -n "$latest" ] && [ "$latest" = "$ready" ]; then
+              exit 0
+            fi
+            sleep 10
+          done
+          az containerapp logs show -g "$RESOURCE_GROUP" -n "$API_APP" --type console --tail 50 || true
+          exit 1
+
+      # scale-to-zero means the first hit wakes it up, so give it a couple minutes
+      - name: Smoke test /health
+        if: env.HAS_AZURE_SETTINGS == 'true'
+        run: |
+          fqdn=$(az containerapp show -g "$RESOURCE_GROUP" -n "$API_APP" --query properties.configuration.ingress.fqdn -o tsv)
+          url="https://$fqdn/health"
           for attempt in $(seq 1 24); do
             status=$(curl -s -o /dev/null -w "%{http_code}" "$url" || true)
             echo "Attempt $attempt: $url returned $status"
-            if [ "$status" = "200" ]; then exit 0; fi
+            if [ "$status" = "200" ]; then
+              echo "::notice::Live at https://$fqdn"
+              exit 0
+            fi
             sleep 10
           done
+          az containerapp logs show -g "$RESOURCE_GROUP" -n "$API_APP" --type console --tail 50 || true
           echo "::error::Health check never came back 200"
           exit 1

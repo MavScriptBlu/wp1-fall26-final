@@ -2,7 +2,7 @@ namespace ShopFloorTelemetry.Api.Options;
 
 /* ==========================================================
    TABLE STORAGE OPTIONS
-   Where the data lives. Filled from App Settings, never hardcoded
+   Table version of where the data lives. Filled from config, never hardcoded
    ========================================================== */
 
 /// <summary>
