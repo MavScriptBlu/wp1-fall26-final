@@ -13,7 +13,7 @@ Where each rubric line lives in the repo.
 
 ## 2. Azure Deployment (20 pts)
 
-- Runs in my assigned `wp1-s06-api` Azure Container App on the WebProgramming1 subscription
+- Runs in my assigned `wp1-s06-api` Azure Container App on the WebProgramming1 subscription: https://wp1-s06-api.calmground-75ec35e9.eastus2.azurecontainerapps.io
 - No credentials anywhere: storage is reached with the app's managed identity, settings come from the container app config ([deploy-app.py](../scripts/deploy-app.py), [Program.cs](../src/ShopFloorTelemetry.Api/Program.cs))
 - If storage is down at startup the app still boots and `/health` reports Unhealthy instead of crashing ([StorageInitializer.cs](../src/ShopFloorTelemetry.Api/Services/StorageInitializer.cs))
 

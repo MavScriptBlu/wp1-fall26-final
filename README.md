@@ -4,6 +4,8 @@ My Web Programming 1 final project. It's a live telemetry hub for CNC machines o
 
 I picked this because I came from machining. Watching spindle temp and vibration is literally what I used to do on third shift, so it made sense to build the thing I wish we had.
 
+**Live:** https://wp1-s06-api.calmground-75ec35e9.eastus2.azurecontainerapps.io (health check at `/health`)
+
 **Pathway:** Option 1, IoT & Hardware Telemetry Hub. Changes from the brief are in [docs/final-project-brief.md](docs/final-project-brief.md).
 
 ## What's in it
