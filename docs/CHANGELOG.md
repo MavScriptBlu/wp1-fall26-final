@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 - 2026-12-11
+
+### Changed
+- Dashboard restyled: light, clean and high contrast. Every status color passes WCAG AA, status always shows as a word too, system fonts, no web font downloads, clear keyboard focus
+
 ## 1.1.0 - 2026-12-07
 
 ### Added

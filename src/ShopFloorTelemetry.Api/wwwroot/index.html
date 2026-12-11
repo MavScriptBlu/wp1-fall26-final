@@ -4,9 +4,6 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Shop Floor Telemetry Hub</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Kalam:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="dashboard.css" />
 </head>
 <body>
@@ -15,7 +12,7 @@
        ====================================================== -->
   <header class="top-bar">
     <div>
-      <h1 class="shimmer-title">Shop Floor Telemetry Hub</h1>
+      <h1>Shop Floor Telemetry Hub</h1>
       <p class="subtitle">Live spindle temp, load and vibration for every machine on the floor</p>
     </div>
     <div class="live-box">
@@ -28,10 +25,10 @@
        SUMMARY: quick counts across the floor
        ====================================================== -->
   <section class="summary" aria-label="Floor summary">
-    <div class="summary-card"><span class="summary-number" id="count-normal">0</span><span class="summary-label">Normal</span></div>
-    <div class="summary-card"><span class="summary-number" id="count-warning">0</span><span class="summary-label">Warning</span></div>
-    <div class="summary-card"><span class="summary-number" id="count-critical">0</span><span class="summary-label">Critical</span></div>
-    <div class="summary-card"><span class="summary-number" id="count-stale">0</span><span class="summary-label">Quiet</span></div>
+    <div class="summary-card summary-normal"><span class="summary-number" id="count-normal">0</span><span class="summary-label">Normal</span></div>
+    <div class="summary-card summary-warning"><span class="summary-number" id="count-warning">0</span><span class="summary-label">Warning</span></div>
+    <div class="summary-card summary-critical"><span class="summary-number" id="count-critical">0</span><span class="summary-label">Critical</span></div>
+    <div class="summary-card summary-stale"><span class="summary-number" id="count-stale">0</span><span class="summary-label">No recent data</span></div>
   </section>
 
   <main class="layout">

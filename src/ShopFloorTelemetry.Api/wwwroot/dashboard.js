@@ -27,9 +27,9 @@ function levelName(level) {
 
 // same rule as the server: landing ON the line counts as crossing it
 function gaugeColor(value, warningLine, criticalLine) {
-  if (value >= criticalLine) return "var(--pink)";
-  if (value >= warningLine) return "var(--butter)";
-  return "var(--mint)";
+  if (value >= criticalLine) return "var(--status-critical)";
+  if (value >= warningLine) return "var(--status-warning)";
+  return "var(--status-normal)";
 }
 
 function formatTime(isoText) {
@@ -66,7 +66,7 @@ function buildCard(tile) {
   let pillText = reading ? reading.alertLevel : "No data";
   if (tile.isStale) {
     pillClass = "stale";
-    pillText = reading ? "Quiet" : "No data";
+    pillText = "No recent data";
   }
 
   let gaugesHtml = `<p class="muted">Waiting on the first packet...</p>`;
