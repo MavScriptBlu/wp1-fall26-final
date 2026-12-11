@@ -73,7 +73,33 @@ public class SimulatedMachineTests
     }
 
     [Fact]
-    public void Idle_NoRpmAndBarelyAnyLoad()
+    public void Idle_EveryTick_FlatZeroLoadVibrationAndRpm()
+    {
+        Random random = new Random(5);
+        SimulatedMachine machine = new SimulatedMachine();
+        int idleTicksChecked = 0;
+
+        for (int tick = 0; tick < 1000; tick++)
+        {
+            machine.Advance(random, spikeChance: 0.1);
+            if (machine.Status != MachineStatus.Idle)
+            {
+                continue;
+            }
+
+            ReadingPayload payload = machine.ToPayload("haas-st20-01");
+            Assert.Equal(0.0, payload.SpindleLoadPercent);
+            Assert.Equal(0.0, payload.VibrationMillimetersPerSecond);
+            Assert.Equal(0, payload.SpindleSpeedRpm);
+            idleTicksChecked++;
+        }
+
+        // make sure the loop actually hit idle time, otherwise this test proves nothing
+        Assert.True(idleTicksChecked > 0);
+    }
+
+    [Fact]
+    public void BackFromDown_ComesBackIdleWithNothingTurning()
     {
         Random random = new Random(11);
         SimulatedMachine machine = new SimulatedMachine();
@@ -87,7 +113,7 @@ public class SimulatedMachineTests
         ReadingPayload payload = machine.ToPayload("haas-vf2-01");
         Assert.Equal("Idle", payload.Status);
         Assert.Equal(0, payload.SpindleSpeedRpm);
-        Assert.True(payload.SpindleLoadPercent < 5.0);
+        Assert.Equal(0.0, payload.SpindleLoadPercent);
     }
 
     [Fact]

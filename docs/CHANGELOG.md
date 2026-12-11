@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2 - 2026-12-11
+
+### Fixed
+- Idle machines read a flat 0 load, 0 vibration and 0 rpm, since the spindle isn't turning. Before they bounced around a little. Temp drifts down toward room temp
+
 ## 1.2.1 - 2026-12-11
 
 ### Fixed

@@ -16,7 +16,6 @@ public class SimulatedMachine
     // -------- how a shop floor actually behaves --------
     public const double AmbientTemperatureCelsius = 24.0;
     public const double RunningTemperatureCelsius = 55.0;
-    public const double IdleTemperatureCelsius = 32.0;
 
     // a stopped spindle sheds heat slow, way slower than it builds it while cutting
     public const double CoolDownRate = 0.06;
@@ -58,11 +57,10 @@ public class SimulatedMachine
                 break;
 
             case MachineStatus.Idle:
-                // powered up but not cutting, so load and shake sit near zero
-                SpindleSpeedRpm = 0;
-                Temperature += (IdleTemperatureCelsius - Temperature) * 0.1 + Noise(random, 1.0);
-                Load = Math.Max(0.0, Noise(random, 4.0) + 1.0);
-                Vibration = Math.Max(0.0, 0.1 + Noise(random, 0.2));
+                // powered up, spindle not turning: nothing's loading it or shaking it, so both sit flat at 0.
+                // temp still drifts down toward the room, with a hair of sensor wobble
+                StopSpindle();
+                Temperature += (AmbientTemperatureCelsius - Temperature) * CoolDownRate + Noise(random, 0.2);
                 break;
 
             default:
