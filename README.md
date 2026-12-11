@@ -18,7 +18,7 @@ I picked this because I came from machining. Watching spindle temp and vibration
 - **Full CRUD** on machines and readings
 - **Live dashboard** at `/` that polls every 5 seconds, with half-donut gauges and alert colors
 - **Mock data simulator** that runs in the background so the board always has something going on
-- **xUnit tests** (92 of them): parser edges, alert boundaries, key sorting, endpoint tests, and real Blob and Table Storage tests against Azurite
+- **xUnit tests** (97 of them): parser edges, alert boundaries, key sorting, endpoint tests, and real Blob and Table Storage tests against Azurite
 - **Structured logging** with `ILogger<T>` at Information, Warning and Error, readable in the Container Apps log stream
 - **GitHub Actions**: build, test, build the image, then push and deploy to Azure only if the tests pass (OIDC login, no stored password)
 - **`/health`** endpoint that only says Healthy if storage actually answers

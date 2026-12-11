@@ -45,9 +45,10 @@ function setLive(isOnline, message) {
 
 /* -------------------- gauges and cards -------------------- */
 
-function buildGauge(label, value, unit, maximum, warningLine, criticalLine) {
+function buildGauge(label, value, unit, maximum, warningLine, criticalLine, isStopped = false) {
   const fill = Math.max(0, Math.min(1, value / maximum));
-  const color = gaugeColor(value, warningLine, criticalLine);
+  // a stopped spindle has nothing to grade, so its load and vibration dials go gray
+  const color = isStopped ? "var(--status-stale)" : gaugeColor(value, warningLine, criticalLine);
   return `
     <div class="gauge">
       <div class="gauge-dial" style="--fill:${fill.toFixed(3)};--color:${color}" role="img"
@@ -74,13 +75,14 @@ function buildCard(tile) {
   let reasonsHtml = "";
 
   if (reading) {
+    const isStopped = reading.status === "Down";
     gaugesHtml = `<div class="gauges">
       ${buildGauge("Spindle temp", reading.spindleTemperatureCelsius, " C", gaugeMaximums.temperature,
         thresholds.spindleTemperatureWarningCelsius, thresholds.spindleTemperatureCriticalCelsius)}
       ${buildGauge("Spindle load", reading.spindleLoadPercent, "%", gaugeMaximums.load,
-        thresholds.spindleLoadWarningPercent, thresholds.spindleLoadCriticalPercent)}
+        thresholds.spindleLoadWarningPercent, thresholds.spindleLoadCriticalPercent, isStopped)}
       ${buildGauge("Vibration", reading.vibrationMillimetersPerSecond, " mm/s", gaugeMaximums.vibration,
-        thresholds.vibrationWarningMillimetersPerSecond, thresholds.vibrationCriticalMillimetersPerSecond)}
+        thresholds.vibrationWarningMillimetersPerSecond, thresholds.vibrationCriticalMillimetersPerSecond, isStopped)}
     </div>`;
 
     footerHtml = `<div class="card-footer">

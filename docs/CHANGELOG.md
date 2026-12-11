@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.1 - 2026-12-11
+
+### Fixed
+- Fake machines that go down now actually stop: load, vibration and rpm drop to 0 and the spindle cools off slow. Before, a breakdown packet could still carry running numbers
+- Down machines stay down a few ticks and come back idle instead of jumping right back to cutting
+- Load and vibration dials go gray while a machine is down
+
+### Added
+- Simulator tests (97 tests total)
+
 ## 1.2.0 - 2026-12-11
 
 ### Changed

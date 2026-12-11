@@ -21,7 +21,7 @@ public class MockTelemetrySimulator : BackgroundService
     private readonly ILogger<MockTelemetrySimulator> _logger;
 
     // each machine remembers where its gauges were so numbers drift instead of jumping all over
-    private readonly Dictionary<string, SimulatedMachineState> _machineStates = new Dictionary<string, SimulatedMachineState>();
+    private readonly Dictionary<string, SimulatedMachine> _machineStates = new Dictionary<string, SimulatedMachine>();
 
     public MockTelemetrySimulator(IServiceScopeFactory scopeFactory, IOptions<SimulatorOptions> options, ILogger<MockTelemetrySimulator> logger)
     {
@@ -82,73 +82,17 @@ public class MockTelemetrySimulator : BackgroundService
     }
 
     /// <summary>
-    /// Random walk for each gauge, with the odd spike or breakdown so the alerts get a workout.
+    /// Moves this machine's fake gauges one tick and builds the packet for it.
     /// </summary>
     private ReadingPayload BuildPayload(string machineId)
     {
-        if (!_machineStates.TryGetValue(machineId, out SimulatedMachineState? state))
+        if (!_machineStates.TryGetValue(machineId, out SimulatedMachine? machine))
         {
-            state = new SimulatedMachineState();
-            _machineStates[machineId] = state;
+            machine = new SimulatedMachine();
+            _machineStates[machineId] = machine;
         }
 
-        Random random = Random.Shared;
-
-        // machines that were down come back up most of the time, like a real reset
-        if (state.Status == MachineStatus.Down && random.NextDouble() < 0.6)
-        {
-            state.Status = MachineStatus.Running;
-        }
-        else if (random.NextDouble() < 0.05)
-        {
-            state.Status = state.Status == MachineStatus.Running ? MachineStatus.Idle : MachineStatus.Running;
-        }
-
-        bool isRunning = state.Status == MachineStatus.Running;
-        double targetTemperature = isRunning ? 55.0 : 32.0;
-        double targetLoad = isRunning ? 60.0 : 3.0;
-        double targetVibration = isRunning ? 2.2 : 0.3;
-
-        // drift a little toward the target plus some noise
-        state.Temperature += (targetTemperature - state.Temperature) * 0.2 + Noise(random, 2.0);
-        state.Load += (targetLoad - state.Load) * 0.3 + Noise(random, 6.0);
-        state.Vibration += (targetVibration - state.Vibration) * 0.3 + Noise(random, 0.4);
-
-        if (isRunning && random.NextDouble() < _options.SpikeChance)
-        {
-            int spikeKind = random.Next(0, 4);
-            switch (spikeKind)
-            {
-                case 0: state.Temperature += random.Next(18, 35); break;
-                case 1: state.Load += random.Next(25, 45); break;
-                case 2: state.Vibration += 3.0 + random.NextDouble() * 4.0; break;
-                default: state.Status = MachineStatus.Down; break;
-            }
-        }
-
-        int rpm = state.Status == MachineStatus.Running ? random.Next(6000, 12000) : 0;
-
-        return new ReadingPayload
-        {
-            MachineId = machineId,
-            SpindleTemperatureCelsius = Math.Clamp(Math.Round(state.Temperature, 1), 15.0, 120.0),
-            SpindleLoadPercent = Math.Clamp(Math.Round(state.Load, 1), 0.0, 140.0),
-            VibrationMillimetersPerSecond = Math.Clamp(Math.Round(state.Vibration, 2), 0.0, 20.0),
-            SpindleSpeedRpm = rpm,
-            Status = state.Status.ToString()
-        };
-    }
-
-    private static double Noise(Random random, double spread) => (random.NextDouble() - 0.5) * spread;
-
-    /// <summary>
-    /// Where one fake machine's gauges currently sit between ticks.
-    /// </summary>
-    private class SimulatedMachineState
-    {
-        public MachineStatus Status { get; set; } = MachineStatus.Running;
-        public double Temperature { get; set; } = 40.0;
-        public double Load { get; set; } = 40.0;
-        public double Vibration { get; set; } = 1.5;
+        machine.Advance(Random.Shared, _options.SpikeChance);
+        return machine.ToPayload(machineId);
     }
 }

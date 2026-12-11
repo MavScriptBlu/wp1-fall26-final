@@ -35,11 +35,12 @@ Where each rubric line lives in the repo.
 
 ## 5. Automated Testing (15 pts)
 
-92 xUnit tests in [tests/ShopFloorTelemetry.Tests](../tests/ShopFloorTelemetry.Tests):
+97 xUnit tests in [tests/ShopFloorTelemetry.Tests](../tests/ShopFloorTelemetry.Tests):
 
 - **PayloadParserTests:** good packet, empty packet, every field's min and max plus just past them, NaN, bad ids, status parsing, clock skew
 - **AlertEvaluatorTests:** right under, right on, and over every warning and critical line, Down status, worst gauge wins, custom thresholds
 - **ReadingKeyBuilderTests:** newest-first sorting, uniqueness, round trip
+- **SimulatedMachineTests:** a down machine reads zero load, vibration and rpm, its spindle cools slow, and every fake packet passes the parser
 - **TelemetryServiceTests:** saves good packets, drops bad and unknown ones, updates keep id and time, stale detection
 - **EndpointTests:** real HTTP with `WebApplicationFactory` for health, ingest, machine CRUD, reading CRUD, dashboard
 - **BlobRepositoryIntegrationTests / TableRepositoryIntegrationTests:** both real repositories against Azurite in CI
