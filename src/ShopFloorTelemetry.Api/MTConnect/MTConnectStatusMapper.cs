@@ -13,6 +13,9 @@ namespace ShopFloorTelemetry.Api.MTConnect;
 /// </summary>
 public static class MTConnectStatusMapper
 {
+    /// <summary>
+    /// A fault beats whatever Execution says. A machine with an active alarm is down, period.
+    /// </summary>
     public static MachineStatus ToStatus(string? execution, bool hasFault)
     {
         string value = (execution ?? string.Empty).Trim().ToUpperInvariant();

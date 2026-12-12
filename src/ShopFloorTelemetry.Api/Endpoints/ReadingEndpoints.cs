@@ -17,6 +17,9 @@ public static class ReadingEndpoints
     public const int DefaultTake = 20;
     public const int MaximumTake = 200;
 
+    /// <summary>
+    /// Ingest plus reading CRUD. A PUT re-grades the alert, since the numbers it was graded on just changed.
+    /// </summary>
     public static IEndpointRouteBuilder MapReadingEndpoints(this IEndpointRouteBuilder routes)
     {
         routes.MapPost("/api/readings", IngestAsync).WithTags("Readings");

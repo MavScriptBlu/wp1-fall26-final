@@ -17,6 +17,9 @@ public class StatusChangeTracker
     private readonly Dictionary<string, StatusSince> _statusByMachine = new Dictionary<string, StatusSince>(StringComparer.OrdinalIgnoreCase);
     private readonly object _lock = new object();
 
+    /// <summary>
+    /// Restarts the clock only when the status actually changes, so "Down 14 min" counts from the moment it went down.
+    /// </summary>
     public void Track(string machineId, MachineStatus status, DateTimeOffset recordedAtUtc)
     {
         lock (_lock)
@@ -45,14 +48,6 @@ public class StatusChangeTracker
             return _statusByMachine.TryGetValue(machineId, out StatusSince? current) && current.Status == currentStatus
                 ? current.SinceUtc
                 : null;
-        }
-    }
-
-    public void Forget(string machineId)
-    {
-        lock (_lock)
-        {
-            _statusByMachine.Remove(machineId);
         }
     }
 

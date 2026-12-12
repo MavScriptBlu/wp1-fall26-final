@@ -14,6 +14,9 @@ namespace ShopFloorTelemetry.Api.Endpoints;
 /// </summary>
 public static class MachineEndpoints
 {
+    /// <summary>
+    /// Machine CRUD under /api/machines. Deleting a machine takes its readings with it.
+    /// </summary>
     public static RouteGroupBuilder MapMachineEndpoints(this IEndpointRouteBuilder routes)
     {
         RouteGroupBuilder group = routes.MapGroup("/api/machines").WithTags("Machines");
@@ -113,6 +116,9 @@ public static class MachineRequestValidator
 {
     public const int MaximumTextLength = 80;
 
+    /// <summary>
+    /// Collects every problem with a machine request at once, so whoever's posting can fix it all in one go.
+    /// </summary>
     public static List<string> Validate(MachineRequest? request, bool requireId)
     {
         List<string> errors = new List<string>();

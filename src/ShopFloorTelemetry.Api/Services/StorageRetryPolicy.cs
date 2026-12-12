@@ -37,6 +37,9 @@ public class StorageRetryPolicy
         _random = random;
     }
 
+    /// <summary>
+    /// The blips worth waiting out: timeouts, throttling and 5xx. Anything else is a real problem and fails right away.
+    /// </summary>
     public static bool IsTransient(RequestFailedException exception) => TransientStatusCodes.Contains(exception.Status);
 
     /// <summary>
@@ -49,6 +52,10 @@ public class StorageRetryPolicy
         return TimeSpan.FromMilliseconds(backoffMilliseconds + jitterMilliseconds);
     }
 
+    /// <summary>
+    /// Runs the storage call, and on a blip waits and tries again, up to MaximumAttempts total.
+    /// The jitter keeps a bunch of writers from all retrying at the exact same moment.
+    /// </summary>
     public async Task ExecuteAsync(Func<CancellationToken, Task> operation, string operationName, CancellationToken cancellationToken)
     {
         for (int attempt = 1; ; attempt++)

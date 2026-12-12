@@ -20,6 +20,9 @@ public class StorageHealthCheck : IHealthCheck
         _repository = repository;
     }
 
+    /// <summary>
+    /// Healthy only if storage actually answers. The pipeline's smoke test leans on this after every deploy.
+    /// </summary>
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
         bool isReachable = await _repository.PingAsync(cancellationToken);

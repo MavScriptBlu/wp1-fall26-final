@@ -15,6 +15,9 @@ namespace ShopFloorTelemetry.Api.MTConnect;
 /// </summary>
 public static class MTConnectReadingMapper
 {
+    /// <summary>
+    /// Phase only rides along while the machine is running. An idle or down machine isn't in any phase.
+    /// </summary>
     public static ReadingPayload ToPayload(MTConnectDeviceSnapshot snapshot, ShiftCounters? shiftCounters)
     {
         MachineStatus status = MTConnectStatusMapper.ToStatus(snapshot.Execution, snapshot.HasFault);

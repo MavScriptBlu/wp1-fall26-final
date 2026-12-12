@@ -131,6 +131,9 @@ public class TableTelemetryRepository : ITelemetryRepository
 
     /* -------------------- readings -------------------- */
 
+    /// <summary>
+    /// AddEntity (not Upsert) on purpose, so a duplicate RowKey fails loud instead of quietly replacing a reading.
+    /// </summary>
     public async Task AddReadingAsync(MachineReading reading, CancellationToken cancellationToken)
     {
         await _readingsTable.AddEntityAsync(ToEntity(reading), cancellationToken);

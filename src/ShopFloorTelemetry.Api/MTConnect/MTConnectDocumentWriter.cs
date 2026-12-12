@@ -16,6 +16,9 @@ public static class MTConnectDocumentWriter
 {
     private static readonly XNamespace Streams = MTConnectNames.StreamsNamespace;
 
+    /// <summary>
+    /// Turns the fake machines into an MTConnect Streams document, close enough to a real Haas agent that the parser can't tell.
+    /// </summary>
     public static string Write(IEnumerable<MTConnectDeviceSnapshot> devices, DateTimeOffset createdUtc)
     {
         string created = createdUtc.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);

@@ -65,6 +65,9 @@ public class ShopFloorSimulator
         return machine;
     }
 
+    /// <summary>
+    /// What one fake machine looks like to the outside world right now, in MTConnect terms.
+    /// </summary>
     public static MTConnectDeviceSnapshot ToSnapshot(string machineId, SimulatedMachine machine, DateTimeOffset nowUtc) => new MTConnectDeviceSnapshot
     {
         MachineId = machineId,
