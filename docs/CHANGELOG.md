@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.2 - 2026-12-11
+
+### Added
+- Favicon: a little stack light (red, amber, green) on anodized blue with an aluminum base. SVG for modern browsers, PNG and ICO fallbacks, and an apple touch icon for phone home screens
+
 ## 1.4.1 - 2026-12-11
 
 ### Added
