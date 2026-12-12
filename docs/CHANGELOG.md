@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0 - 2026-12-11
+
+### Changed
+- New "Mill Finish" look: brushed aluminum background, anodized blue shift board, and cards that read like machine nameplates
+- Each card has a stack light (red, amber, green) with only the current lamp lit. A red lamp pulses slow, and a card that needs someone now gets yellow and black hazard tape across the top
+- Plain status words everywhere: Running clean, Needs a look, Check it now, Not reporting
+- Shift board shows which shift is on and how much is left, from the same 6 AM, 2 PM and 10 PM changeovers the OEE uses
+- Atkinson Hyperlegible for reading text and Barlow Condensed for machine names and numbers, both served from the app (no outside font downloads)
+- Every text color still clears WCAG AA, keyboard focus is visible, there's a skip link, and motion turns off for anyone with reduced motion set
+
 ## 1.3.0 - 2026-12-11
 
 ### Added

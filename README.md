@@ -16,7 +16,7 @@ I picked this because I came from machining. Watching spindle temp and vibration
   - **Table Storage** (`Azure.Data.Tables`): same contract, used locally and anywhere the app has table access
 - **Managed identity** for storage, no keys or connection strings in Azure
 - **Full CRUD** on machines and readings
-- **Live dashboard** at `/` that polls every 5 seconds, with half-donut gauges and alert colors
+- **Live dashboard** at `/` that polls every 5 seconds: a shift board up top, and a card per machine with a real stack light, half-donut gauges and yellow and black hazard tape when something needs a person now. Fonts are Atkinson Hyperlegible and Barlow Condensed, served from the app itself (both under the SIL Open Font License, licenses in `wwwroot/fonts`)
 - **Fake machines that cut like real ones:** every part runs a tool change, air cut, roughing and finishing pass, with rpm, load and vibration moving together. The tool wears over 4 parts, so vibration and load creep up until a fresh tool goes in. Run time only counts while the spindle is turning, and every finished cycle counts a part (with the odd scrap)
 - **MTConnect, the way a real shop does it:** the fake machines serve their numbers at `/mtconnect/current` in MTConnect Streams XML (the format Haas and most modern controls speak), and a background adapter polls that feed and pushes each machine through the same ingest line as a POST. Pointing `MTConnect__AgentUrl` at a real agent is all it would take to watch real machines
 - **OEE per machine** for the current shift (6 AM, 2 PM, 10 PM changeovers): availability, performance and quality on every dashboard card
