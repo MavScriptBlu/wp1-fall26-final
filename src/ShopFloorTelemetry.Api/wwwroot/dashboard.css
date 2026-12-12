@@ -308,6 +308,8 @@ a:focus-visible,
 .oee-parts { display: flex; flex-wrap: wrap; gap: 0.15rem 1rem; color: var(--muted); font-size: 0.85rem; margin-top: 0.35rem; }
 .oee-parts strong { color: var(--graphite); }
 .oee-waiting { color: var(--muted); font-size: 0.9rem; }
+.oee-stopped { font-weight: 700; font-size: 0.9rem; margin-top: 0.35rem; color: var(--graphite); }
+.card-oee.is-stopped .oee-fill { background: var(--status-stale); }
 
 .reasons { margin: 0.6rem 0 0; padding-left: 1.1rem; color: var(--status-critical); font-size: 0.9rem; }
 

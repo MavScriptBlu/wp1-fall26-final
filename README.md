@@ -6,7 +6,7 @@ I picked this because I came from machining. Watching spindle temp and vibration
 
 **Live:** https://wp1-s06-api.calmground-75ec35e9.eastus2.azurecontainerapps.io (health check at `/health`)
 
-**Pathway:** Option 1, IoT & Hardware Telemetry Hub. Changes from the brief are in [docs/final-project-brief.md](docs/final-project-brief.md).
+**Pathway:** Option 1, IoT & Hardware Telemetry Hub. Every change from the original plan (data tier, hosting, data source and the rest) is laid out with the reason in [docs/final-project-brief.md](docs/final-project-brief.md#changes-from-the-original-plan).
 
 ## What's in it
 
@@ -19,8 +19,8 @@ I picked this because I came from machining. Watching spindle temp and vibration
 - **Live dashboard** at `/` that polls every 5 seconds: a shift board up top, and a card per machine with a real stack light, half-donut gauges and yellow and black hazard tape when something needs a person now. Fonts are Atkinson Hyperlegible and Barlow Condensed, served from the app itself (both under the SIL Open Font License, licenses in `wwwroot/fonts`)
 - **Fake machines that cut like real ones:** every part runs a tool change, air cut, roughing and finishing pass, with rpm, load and vibration moving together. The tool wears over 4 parts, so vibration and load creep up until a fresh tool goes in. Run time only counts while the spindle is turning, and every finished cycle counts a part (with the odd scrap)
 - **MTConnect, the way a real shop does it:** the fake machines serve their numbers at `/mtconnect/current` in MTConnect Streams XML (the format Haas and most modern controls speak), and a background adapter polls that feed and pushes each machine through the same ingest line as a POST. Pointing `MTConnect__AgentUrl` at a real agent is all it would take to watch real machines
-- **OEE per machine** for the current shift (6 AM, 2 PM, 10 PM changeovers): availability, performance and quality on every dashboard card
-- **xUnit tests** (186 of them): parser edges, alert boundaries, key sorting, the cutting cycle, MTConnect parsing, OEE math, shift counters, retries, endpoint tests, and real Blob and Table Storage tests against Azurite
+- **OEE per machine** for the current shift (6 AM, 2 PM, 10 PM changeovers): availability, performance and quality on every dashboard card. A stopped machine shows how long it's been down or idle, since that's what drags its availability down
+- **xUnit tests** (193 of them): parser edges, alert boundaries, key sorting, the cutting cycle, MTConnect parsing, OEE math, shift counters, retries, endpoint tests, and real Blob and Table Storage tests against Azurite
 - **Structured logging** with `ILogger<T>` at Debug, Information, Warning and Error. Every reading gets a TraceId and MachineId scope, ingest timing is logged (Warning when a write runs slow), and production writes JSON logs so the Container Apps log stream can be filtered by field
 - **Retries with jitter** on storage writes: blips like 429 and 503 get retried with doubling waits plus a little random wait, real errors fail right away
 - **GitHub Actions**: build, test, build the image, then push and deploy to Azure only if the tests pass (OIDC login, no stored password)
@@ -81,7 +81,7 @@ Sample calls are in [src/ShopFloorTelemetry.Api/ShopFloorTelemetry.Api.http](src
 
 ## Docs
 
-- [Project brief and changes](docs/final-project-brief.md)
+- [Project brief and changes from the original plan](docs/final-project-brief.md)
 - [Architecture and data design](docs/architecture.md)
 - [Rubric map](docs/rubric-map.md)
 - [Changelog](docs/CHANGELOG.md)

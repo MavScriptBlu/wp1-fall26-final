@@ -277,4 +277,23 @@ public class EndpointTests : IDisposable
         Assert.Equal(1.0, oee.GetProperty("quality").GetDouble());
         Assert.Equal(0.8, oee.GetProperty("overall").GetDouble());
     }
+
+    [Fact]
+    public async Task Dashboard_MachineGoesDown_SaysWhenTheStopStarted()
+    {
+        await SeedMachineAsync();
+        await _client.PostAsJsonAsync("/api/readings", TestData.GoodPayload());
+        ReadingPayload down = TestData.GoodPayload();
+        down.Status = "Down";
+        down.SpindleLoadPercent = 0;
+        down.VibrationMillimetersPerSecond = 0;
+        down.SpindleSpeedRpm = 0;
+        await _client.PostAsJsonAsync("/api/readings", down);
+
+        JsonElement tiles = await _client.GetFromJsonAsync<JsonElement>("/api/dashboard");
+        JsonElement tile = tiles.EnumerateArray().Single();
+
+        Assert.Equal("Down", tile.GetProperty("latestReading").GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.String, tile.GetProperty("statusSinceUtc").ValueKind);
+    }
 }

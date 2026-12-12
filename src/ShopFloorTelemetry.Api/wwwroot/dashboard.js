@@ -44,10 +44,11 @@ function buildOee(tile) {
   }
 
   const oee = tile.oee;
+  const stopped = reading.status !== "Running";
   return `
-    <div class="card-oee">
+    <div class="card-oee${stopped ? " is-stopped" : ""}">
       <div class="oee-head">
-        <span class="oee-label">OEE</span>
+        <span class="oee-label">${stopped ? "OEE this shift" : "OEE"}</span>
         <span class="oee-number">${percent(oee.overall)}</span>
         <div class="oee-bar" aria-hidden="true"><div class="oee-fill" style="width:${percent(oee.overall)}"></div></div>
       </div>
@@ -57,7 +58,16 @@ function buildOee(tile) {
         <span>Quality <strong>${percent(oee.quality)}</strong></span>
       </p>
       <p class="oee-parts">${partsText}</p>
+      ${stopped ? `<p class="oee-stopped">${escapeHtml(stoppedText(reading.status, tile.statusSinceUtc))}</p>` : ""}
     </div>`;
+}
+
+// "Down 14 min, availability dropping" so a high quality number next to a red lamp makes sense
+function stoppedText(status, sinceIso) {
+  if (!sinceIso) return `${status}, availability dropping`;
+  const minutes = Math.max(0, Math.floor((Date.now() - new Date(sinceIso).getTime()) / 60000));
+  const howLong = minutes < 1 ? "under a minute" : minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  return `${status} ${howLong}, availability dropping`;
 }
 
 function levelName(level) {

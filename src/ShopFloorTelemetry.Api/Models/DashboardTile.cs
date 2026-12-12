@@ -17,4 +17,7 @@ public class DashboardTile
 
     // null until the machine has finished its first part this shift
     public OeeResult? Oee { get; set; }
+
+    // when the machine's current status (running, idle, down) started, if the app has seen the switch
+    public DateTimeOffset? StatusSinceUtc { get; set; }
 }

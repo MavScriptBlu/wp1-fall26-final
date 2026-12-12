@@ -24,6 +24,7 @@ public class TelemetryService : ITelemetryService
     private readonly AlertThresholdOptions _thresholds;
     private readonly OeeOptions _oeeOptions;
     private readonly StorageRetryPolicy _retryPolicy;
+    private readonly StatusChangeTracker _statusChangeTracker;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<TelemetryService> _logger;
 
@@ -34,6 +35,7 @@ public class TelemetryService : ITelemetryService
         IOptions<AlertThresholdOptions> thresholds,
         IOptions<OeeOptions> oeeOptions,
         StorageRetryPolicy retryPolicy,
+        StatusChangeTracker statusChangeTracker,
         TimeProvider timeProvider,
         ILogger<TelemetryService> logger)
     {
@@ -43,6 +45,7 @@ public class TelemetryService : ITelemetryService
         _thresholds = thresholds.Value;
         _oeeOptions = oeeOptions.Value;
         _retryPolicy = retryPolicy;
+        _statusChangeTracker = statusChangeTracker;
         _timeProvider = timeProvider;
         _logger = logger;
     }
@@ -96,6 +99,8 @@ public class TelemetryService : ITelemetryService
                 reading.ReadingId, reading.MachineId, exception.Status);
             return new IngestResult { Outcome = IngestOutcome.StorageFailed, Errors = new List<string> { "Storage is having a moment. Try again." } };
         }
+
+        _statusChangeTracker.Track(reading.MachineId, reading.Status, reading.RecordedAtUtc);
 
         _logger.LogInformation("Ingested reading {ReadingId} from {MachineId}: {Temperature} C, {Load}% load, {Vibration} mm/s, {Status}, phase {Phase}, alert {AlertLevel} in {ElapsedMilliseconds} ms",
             reading.ReadingId, reading.MachineId, reading.SpindleTemperatureCelsius, reading.SpindleLoadPercent,
@@ -173,7 +178,9 @@ public class TelemetryService : ITelemetryService
 
             OeeResult? oee = latestReading == null ? null : OeeCalculator.Calculate(latestReading, _oeeOptions.IdealCuttingSecondsPerPart);
 
-            tiles.Add(new DashboardTile { Machine = machine, LatestReading = latestReading, IsStale = isStale, Oee = oee });
+            DateTimeOffset? statusSince = latestReading == null ? null : _statusChangeTracker.GetStatusSince(machine.MachineId, latestReading.Status);
+
+            tiles.Add(new DashboardTile { Machine = machine, LatestReading = latestReading, IsStale = isStale, Oee = oee, StatusSinceUtc = statusSince });
         }
 
         return tiles;

@@ -31,6 +31,7 @@ public class TelemetryServiceTests
             Microsoft.Extensions.Options.Options.Create(thresholds),
             Microsoft.Extensions.Options.Options.Create(new OeeOptions()),
             new StorageRetryPolicy(NullLogger<StorageRetryPolicy>.Instance, (wait, token) => Task.CompletedTask, new Random(1)),
+            new StatusChangeTracker(),
             _clock,
             NullLogger<TelemetryService>.Instance);
 

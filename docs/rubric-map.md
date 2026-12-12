@@ -37,7 +37,7 @@ Where each rubric line lives in the repo.
 
 ## 5. Automated Testing (15 pts)
 
-186 xUnit tests in [tests/ShopFloorTelemetry.Tests](../tests/ShopFloorTelemetry.Tests):
+193 xUnit tests in [tests/ShopFloorTelemetry.Tests](../tests/ShopFloorTelemetry.Tests):
 
 - **PayloadParserTests:** good packet, empty packet, every field's min and max plus just past them, NaN, bad ids, status parsing, clock skew
 - **AlertEvaluatorTests:** right under, right on, and over every warning and critical line, Down status, worst gauge wins, custom thresholds
@@ -45,10 +45,11 @@ Where each rubric line lives in the repo.
 - **SimulatedMachineTests:** phases run in order with rpm, load and vibration together, a cycle counts one part and only spindle-on time, tool wear pushes vibration to a warning (not critical), a fresh tool goes in after 4 parts, down and idle read zero, temp never jumps
 - **MTConnectTests:** parsing a Haas-style document, UNAVAILABLE values, faults, junk and DTD responses, writer/parser round trip, status and reading mappers
 - **OeeCalculatorTests:** textbook shift, perfect shift, capped performance, missing counters, all scrap
+- **StatusChangeTrackerTests:** the down or idle clock starts at the change, ignores late packets, and keeps each machine separate
 - **ShiftTests:** which shift is on the clock (including overnight third shift), counting from first look, changeover reset, control counter reset, cutting never beats planned time
 - **StorageRetryPolicyTests:** retries blips then succeeds, gives up after 4 tries, real errors fail right away, delay doubles with 10 to 100 ms of jitter
 - **TelemetryServiceTests:** saves good packets, drops bad and unknown ones, updates keep id and time, stale detection
-- **EndpointTests:** real HTTP with `WebApplicationFactory` for health, ingest, machine CRUD, reading CRUD, dashboard with OEE, and the MTConnect feed
+- **EndpointTests:** real HTTP with `WebApplicationFactory` for health, ingest, machine CRUD, reading CRUD, dashboard with OEE and down time, and the MTConnect feed
 - **BlobRepositoryIntegrationTests / TableRepositoryIntegrationTests:** both real repositories against Azurite in CI
 
 ## 6. Application Logging (15 pts)

@@ -47,7 +47,7 @@ OEE (overall equipment effectiveness) is the number shops judge a machine by: **
 - **Performance** = (parts x ideal cycle seconds) / cutting seconds, capped at 100%
 - **Quality** = good parts / total parts
 
-The ideal cycle is 165 seconds (the cutting part of one fake cycle). Shifts change over at 6 AM, 2 PM and 10 PM Central, and the counters start over at each changeover. If the app starts mid-shift it counts from when it first saw the machine. OEE shows as "waiting on first part" until a machine finishes one.
+The ideal cycle is 165 seconds (the cutting part of one fake cycle). Shifts change over at 6 AM, 2 PM and 10 PM Central, and the counters start over at each changeover. If the app starts mid-shift it counts from when it first saw the machine. OEE shows up after a machine finishes its first part. When a machine is down or idle, its card says "OEE this shift" and how long it's been stopped ("Down 14 min, availability dropping"). `StatusChangeTracker` remembers when each machine last switched status, from the readings coming in. It lives in memory, which is fine with one replica, and after a restart it counts from the first reading it sees.
 
 ## Folders
 
@@ -59,7 +59,7 @@ src/ShopFloorTelemetry.Api
   MTConnect/   XML writer and parser, status and reading mappers, agent client, adapter service
   Data/        repository interface, Blob and Table Storage repositories, table entities
   Endpoints/   machine, reading and dashboard routes
-  Health/      Table Storage health check
+  Health/      storage health check (works for Blob or Table)
   wwwroot/     the dashboard (html, css, js)
 tests/ShopFloorTelemetry.Tests
   Fakes/       in-memory repository and frozen clock for tests
@@ -122,7 +122,7 @@ Every query the app runs is either a point read (PartitionKey + RowKey) or a sin
 
 - `BlobServiceClient` / `TableServiceClient` is a **singleton** (only the one the settings pick gets registered). The SDK is built to be shared, and making a new one per request wastes connections.
 - Repository, parser, alert evaluator and telemetry service are **scoped**.
-- `ShopFloorSimulator`, `ShiftCalendar`, `ShiftCounterTracker` and `StorageRetryPolicy` are **singletons** since they hold state (or nothing) that has to live across requests.
+- `ShopFloorSimulator`, `ShiftCalendar`, `ShiftCounterTracker`, `StatusChangeTracker` and `StorageRetryPolicy` are **singletons** since they hold state (or nothing) that has to live across requests.
 - `MTConnectAgentClient` is a **typed HttpClient** from `AddHttpClient`, so connections get pooled instead of a new socket every poll.
 - The adapter and the startup initializer are **hosted services** that make their own scope each time they run.
 - `TimeProvider` is injected so tests can freeze the clock.

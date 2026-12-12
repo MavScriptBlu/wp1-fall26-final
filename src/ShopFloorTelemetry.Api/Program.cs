@@ -118,6 +118,7 @@ builder.Services.AddSingleton<StorageRetryPolicy>();
 builder.Services.AddSingleton<ShopFloorSimulator>();
 builder.Services.AddSingleton<ShiftCalendar>();
 builder.Services.AddSingleton<ShiftCounterTracker>();
+builder.Services.AddSingleton<StatusChangeTracker>();
 builder.Services.AddHttpClient<MTConnectAgentClient>(client => client.Timeout = TimeSpan.FromSeconds(5));
 builder.Services.AddHostedService<MTConnectAdapterService>();
 

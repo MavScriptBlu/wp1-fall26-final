@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.1 - 2026-12-11
+
+### Added
+- Stopped machines label their OEE "OEE this shift" and say how long they've been down or idle ("Down 14 min, availability dropping"), so a high quality number next to a red lamp makes sense
+- `statusSinceUtc` on each dashboard tile, from a new status change tracker (193 tests total)
+
+### Changed
+- Project brief now has a full "Changes from the original plan" table: what the brief said, what I built, and why
+
 ## 1.4.0 - 2026-12-11
 
 ### Changed
