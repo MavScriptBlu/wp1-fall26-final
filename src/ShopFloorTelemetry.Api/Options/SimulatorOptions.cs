@@ -2,11 +2,11 @@ namespace ShopFloorTelemetry.Api.Options;
 
 /* ==========================================================
    SIMULATOR OPTIONS
-   Knobs for the fake machines that keep the dashboard moving
+   Knobs for the fake machines behind the fake MTConnect agent
    ========================================================== */
 
 /// <summary>
-/// Turns the mock data feed on or off and sets how often it fires.
+/// Turns the fake machines (and their /mtconnect endpoint) on or off and sets how often they act up.
 /// Tests flip Enabled off so nothing random sneaks into an assertion.
 /// </summary>
 public class SimulatorOptions
@@ -14,8 +14,8 @@ public class SimulatorOptions
     public const string SectionName = "Simulator";
 
     public bool Enabled { get; set; } = true;
-    public int IntervalSeconds { get; set; } = 10;
 
-    // odds (0 to 1) that a machine throws a spike on any given tick, so the alerts actually show up
-    public double SpikeChance { get; set; } = 0.08;
+    // odds, checked once per finished part, that the machine breaks down or sits waiting on material
+    public double BreakdownChancePerPart { get; set; } = 0.03;
+    public double IdleChancePerPart { get; set; } = 0.05;
 }

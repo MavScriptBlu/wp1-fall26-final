@@ -21,6 +21,36 @@ function escapeHtml(text) {
   return holder.innerHTML;
 }
 
+// "AirCut" -> "Air cut", so phases read like plain words on the card
+function phaseLabel(phase) {
+  if (!phase || phase === "None") return null;
+  const spaced = phase.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+function percent(value) {
+  return Math.round(value * 100) + "%";
+}
+
+// OEE line: the big number first, then the three parts it's made of
+function buildOee(tile) {
+  const reading = tile.latestReading;
+  if (!reading || reading.shiftPartCount === null || reading.shiftPartCount === undefined) return "";
+
+  const partsText = `${reading.shiftPartCount} parts, ${reading.shiftScrapCount} scrap this shift`;
+  if (!tile.oee) {
+    return `<div class="card-oee"><span class="oee-label">OEE</span> waiting on first part &middot; ${partsText}</div>`;
+  }
+
+  const oee = tile.oee;
+  return `
+    <div class="card-oee">
+      <span class="oee-label">OEE</span> <strong>${percent(oee.overall)}</strong>
+      <span class="oee-parts">Availability ${percent(oee.availability)} &middot; Performance ${percent(oee.performance)} &middot; Quality ${percent(oee.quality)}</span>
+      <span class="oee-parts">${partsText}</span>
+    </div>`;
+}
+
 function levelName(level) {
   return (level ?? "Normal").toString().toLowerCase();
 }
@@ -85,8 +115,10 @@ function buildCard(tile) {
         thresholds.vibrationWarningMillimetersPerSecond, thresholds.vibrationCriticalMillimetersPerSecond, isStopped)}
     </div>`;
 
+    const phase = phaseLabel(reading.phase);
+    const statusText = phase ? `${reading.status}, ${phase}` : reading.status;
     footerHtml = `<div class="card-footer">
-      <span>${escapeHtml(reading.status)} &middot; ${reading.spindleSpeedRpm.toLocaleString()} rpm</span>
+      <span>${escapeHtml(statusText)} &middot; ${reading.spindleSpeedRpm.toLocaleString()} rpm</span>
       <span>${formatTime(reading.recordedAtUtc)}</span>
     </div>`;
 
@@ -110,6 +142,7 @@ function buildCard(tile) {
       </div>
       ${gaugesHtml}
       ${footerHtml}
+      ${buildOee(tile)}
       ${reasonsHtml}
     </article>`;
 }
@@ -146,7 +179,7 @@ async function loadHistory(machineId) {
       <td>${reading.spindleTemperatureCelsius}</td>
       <td>${reading.spindleLoadPercent}</td>
       <td>${reading.vibrationMillimetersPerSecond}</td>
-      <td>${escapeHtml(reading.status)}</td>
+      <td>${escapeHtml(phaseLabel(reading.phase) ? `${reading.status}, ${phaseLabel(reading.phase)}` : reading.status)}</td>
       <td><span class="pill ${levelName(reading.alertLevel)}">${escapeHtml(reading.alertLevel)}</span></td>
     </tr>`).join("");
 }

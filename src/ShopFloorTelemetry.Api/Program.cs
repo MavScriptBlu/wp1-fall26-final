@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using ShopFloorTelemetry.Api.Data;
 using ShopFloorTelemetry.Api.Endpoints;
 using ShopFloorTelemetry.Api.Health;
+using ShopFloorTelemetry.Api.MTConnect;
 using ShopFloorTelemetry.Api.Options;
 using ShopFloorTelemetry.Api.Services;
 
@@ -17,14 +18,27 @@ using ShopFloorTelemetry.Api.Services;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 /* -------------------- logging -------------------- */
-// simple console, one line per log, so it reads clean in Azure Log Stream
+// Azure gets JSON lines with scopes (TraceId, MachineId) so Log Analytics can filter on them.
+// Locally it's one readable line per log, scopes included.
 builder.Logging.ClearProviders();
-builder.Logging.AddSimpleConsole(options =>
+if (builder.Environment.IsProduction())
 {
-    options.SingleLine = true;
-    options.TimestampFormat = "yyyy-MM-dd HH:mm:ss ";
-    options.IncludeScopes = false;
-});
+    builder.Logging.AddJsonConsole(options =>
+    {
+        options.IncludeScopes = true;
+        options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
+        options.UseUtcTimestamp = true;
+    });
+}
+else
+{
+    builder.Logging.AddSimpleConsole(options =>
+    {
+        options.SingleLine = true;
+        options.TimestampFormat = "yyyy-MM-dd HH:mm:ss ";
+        options.IncludeScopes = true;
+    });
+}
 
 /* -------------------- json -------------------- */
 // send enums as words ("Critical") instead of numbers (2) so the API reads like English
@@ -38,6 +52,9 @@ builder.Services.Configure<AlertThresholdOptions>(builder.Configuration.GetSecti
 builder.Services.Configure<SimulatorOptions>(builder.Configuration.GetSection(SimulatorOptions.SectionName));
 builder.Services.Configure<TableStorageOptions>(builder.Configuration.GetSection(TableStorageOptions.SectionName));
 builder.Services.Configure<BlobStorageOptions>(builder.Configuration.GetSection(BlobStorageOptions.SectionName));
+builder.Services.Configure<OeeOptions>(builder.Configuration.GetSection(OeeOptions.SectionName));
+builder.Services.Configure<ShiftOptions>(builder.Configuration.GetSection(ShiftOptions.SectionName));
+builder.Services.Configure<MTConnectOptions>(builder.Configuration.GetSection(MTConnectOptions.SectionName));
 
 /* -------------------- storage -------------------- */
 // Storage__Provider picks the repository: Table (my own Azure, Azurite) or Blob (the class subscription)
@@ -94,7 +111,15 @@ builder.Services.AddScoped<IAlertEvaluator, AlertEvaluator>();
 builder.Services.AddScoped<ITelemetryService, TelemetryService>();
 
 builder.Services.AddHostedService<StorageInitializer>();
-builder.Services.AddHostedService<MockTelemetrySimulator>();
+builder.Services.AddSingleton<StorageRetryPolicy>();
+
+/* -------------------- fake shop floor + MTConnect adapter -------------------- */
+// the simulator plays the machines, /mtconnect/current plays the agent, the adapter reads it like a real one
+builder.Services.AddSingleton<ShopFloorSimulator>();
+builder.Services.AddSingleton<ShiftCalendar>();
+builder.Services.AddSingleton<ShiftCounterTracker>();
+builder.Services.AddHttpClient<MTConnectAgentClient>(client => client.Timeout = TimeSpan.FromSeconds(5));
+builder.Services.AddHostedService<MTConnectAdapterService>();
 
 builder.Services.AddHealthChecks().AddCheck<StorageHealthCheck>("storage");
 builder.Services.AddProblemDetails();
@@ -110,6 +135,7 @@ app.MapHealthChecks("/health");
 app.MapMachineEndpoints();
 app.MapReadingEndpoints();
 app.MapDashboardEndpoints();
+app.MapMTConnectEndpoints();
 
 app.Logger.LogInformation("Shop Floor Telemetry Hub starting in {Environment} on {StorageProvider} storage", app.Environment.EnvironmentName, storageChoice.Provider);
 

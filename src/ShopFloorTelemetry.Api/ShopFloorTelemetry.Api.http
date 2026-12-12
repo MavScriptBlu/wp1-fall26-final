@@ -80,3 +80,7 @@ GET {{host}}/api/dashboard
 
 ### alert lines
 GET {{host}}/api/thresholds
+
+### fake machines as an MTConnect Streams document
+GET {{host}}/mtconnect/current
+Accept: application/xml

@@ -153,6 +153,11 @@ a:focus-visible, button:focus-visible, .machine-card:focus-visible {
 .gauge-label { font-size: 0.8rem; color: var(--text-muted); }
 
 .card-footer { display: flex; justify-content: space-between; color: var(--text-muted); font-size: 0.85rem; margin-top: 0.25rem; }
+.card-oee { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--border); font-size: 0.85rem; color: var(--text-muted); }
+.card-oee strong { color: var(--text); font-size: 1.05rem; }
+.oee-label { font-weight: 600; color: var(--text); }
+.oee-parts { display: block; }
+
 .reasons { margin: 0.5rem 0 0; padding-left: 1.1rem; color: var(--status-critical); font-size: 0.85rem; }
 
 /* -------------------- history -------------------- */

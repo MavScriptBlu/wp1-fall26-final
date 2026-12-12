@@ -1,6 +1,6 @@
 # Shop Floor Telemetry Hub
 
-My Web Programming 1 final project. It's a live telemetry hub for CNC machines on a shop floor (think Haas mills and lathes). Machines send a packet every few seconds with spindle temperature, spindle load, vibration, rpm and status. The app checks every packet, grades it green / yellow / red like a stack light, saves it to Azure Storage, and shows it all on a dashboard that updates itself.
+My Web Programming 1 final project. It's a live telemetry hub for CNC machines on a shop floor (think Haas mills and lathes). Machines send a packet every few seconds with spindle temperature, spindle load, vibration, rpm and status. The app checks every packet, grades it green / yellow / red like a stack light, saves it to Azure Storage, and shows it all on a dashboard that updates itself. Each machine also gets a live OEE score (the uptime x speed x good parts number every shop runs on).
 
 I picked this because I came from machining. Watching spindle temp and vibration is literally what I used to do on third shift, so it made sense to build the thing I wish we had.
 
@@ -17,9 +17,12 @@ I picked this because I came from machining. Watching spindle temp and vibration
 - **Managed identity** for storage, no keys or connection strings in Azure
 - **Full CRUD** on machines and readings
 - **Live dashboard** at `/` that polls every 5 seconds, with half-donut gauges and alert colors
-- **Mock data simulator** that runs in the background so the board always has something going on
-- **xUnit tests** (98 of them): parser edges, alert boundaries, key sorting, endpoint tests, and real Blob and Table Storage tests against Azurite
-- **Structured logging** with `ILogger<T>` at Information, Warning and Error, readable in the Container Apps log stream
+- **Fake machines that cut like real ones:** every part runs a tool change, air cut, roughing and finishing pass, with rpm, load and vibration moving together. The tool wears over 4 parts, so vibration and load creep up until a fresh tool goes in. Run time only counts while the spindle is turning, and every finished cycle counts a part (with the odd scrap)
+- **MTConnect, the way a real shop does it:** the fake machines serve their numbers at `/mtconnect/current` in MTConnect Streams XML (the format Haas and most modern controls speak), and a background adapter polls that feed and pushes each machine through the same ingest line as a POST. Pointing `MTConnect__AgentUrl` at a real agent is all it would take to watch real machines
+- **OEE per machine** for the current shift (6 AM, 2 PM, 10 PM changeovers): availability, performance and quality on every dashboard card
+- **xUnit tests** (186 of them): parser edges, alert boundaries, key sorting, the cutting cycle, MTConnect parsing, OEE math, shift counters, retries, endpoint tests, and real Blob and Table Storage tests against Azurite
+- **Structured logging** with `ILogger<T>` at Debug, Information, Warning and Error. Every reading gets a TraceId and MachineId scope, ingest timing is logged (Warning when a write runs slow), and production writes JSON logs so the Container Apps log stream can be filtered by field
+- **Retries with jitter** on storage writes: blips like 429 and 503 get retried with doubling waits plus a little random wait, real errors fail right away
 - **GitHub Actions**: build, test, build the image, then push and deploy to Azure only if the tests pass (OIDC login, no stored password)
 - **`/health`** endpoint that only says Healthy if storage actually answers
 
@@ -39,7 +42,7 @@ Then start the app:
 dotnet run --project src/ShopFloorTelemetry.Api
 ```
 
-Development settings already point at Azurite (`UseDevelopmentStorage=true`) and use the Table version. `Storage__Provider=Blob` flips it to the Blob version, same as Azure. Four starter machines get seeded on first run and the simulator starts sending packets.
+Development settings already point at Azurite (`UseDevelopmentStorage=true`) and use the Table version. `Storage__Provider=Blob` flips it to the Blob version, same as Azure. Four starter machines get seeded on first run, and the adapter starts polling the fake MTConnect feed every 5 seconds.
 
 ## Run the tests
 
@@ -72,6 +75,7 @@ dotnet test
 | DELETE | `/api/machines/{machineId}/readings/{readingId}` | Delete a reading |
 | GET | `/api/dashboard` | One tile per machine with its latest reading |
 | GET | `/api/thresholds` | The alert lines the dashboard colors with |
+| GET | `/mtconnect/current` | The fake machines as an MTConnect Streams document (404 when the simulator is off) |
 
 Sample calls are in [src/ShopFloorTelemetry.Api/ShopFloorTelemetry.Api.http](src/ShopFloorTelemetry.Api/ShopFloorTelemetry.Api.http).
 
@@ -93,5 +97,10 @@ Nothing secret lives in this repo. In Azure the container app gets its settings 
 | `TableStorage__ServiceUri` or `TableStorage__ConnectionString` | Table version |
 | `AZURE_CLIENT_ID` | Which user-assigned managed identity to sign in as |
 | `AlertThresholds__SpindleTemperatureWarningCelsius` etc. | Optional, tune the alert lines without a redeploy |
-| `Simulator__Enabled` | `false` to turn off the fake data |
-| `Simulator__IntervalSeconds` | How often the fake machines send a packet |
+| `Simulator__Enabled` | `false` to turn off the fake machines (and the `/mtconnect/current` feed) |
+| `Simulator__BreakdownChancePerPart` / `Simulator__IdleChancePerPart` | How often a fake machine goes down or sits idle after a part |
+| `MTConnect__AdapterEnabled` | `false` to stop the adapter from polling |
+| `MTConnect__AgentUrl` | Agent to poll. Blank = this app's own fake feed |
+| `MTConnect__PollSeconds` | How often the adapter polls (10 in Azure, 5 locally) |
+| `Oee__IdealCuttingSecondsPerPart` | The ideal cycle the performance number is measured against (165) |
+| `Shifts__TimeZone` / `Shifts__StartHours` | When shifts change over, for the OEE counters |

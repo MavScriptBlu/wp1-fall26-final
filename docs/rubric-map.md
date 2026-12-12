@@ -32,24 +32,32 @@ Where each rubric line lives in the repo.
 - Managed identity through `Azure.Identity` `DefaultAzureCredential` with the assigned user identity
 - Container Apps + shared Container Registry + Log Analytics, deployed with OIDC
 - Repository pattern behind `ITelemetryRepository`, so Blob and Table swap with one setting
+- Typed `HttpClient` (`AddHttpClient<MTConnectAgentClient>`) for the MTConnect adapter so connections get pooled
+- Jittered exponential retries on storage writes for transient errors ([StorageRetryPolicy.cs](../src/ShopFloorTelemetry.Api/Services/StorageRetryPolicy.cs))
 
 ## 5. Automated Testing (15 pts)
 
-98 xUnit tests in [tests/ShopFloorTelemetry.Tests](../tests/ShopFloorTelemetry.Tests):
+186 xUnit tests in [tests/ShopFloorTelemetry.Tests](../tests/ShopFloorTelemetry.Tests):
 
 - **PayloadParserTests:** good packet, empty packet, every field's min and max plus just past them, NaN, bad ids, status parsing, clock skew
 - **AlertEvaluatorTests:** right under, right on, and over every warning and critical line, Down status, worst gauge wins, custom thresholds
 - **ReadingKeyBuilderTests:** newest-first sorting, uniqueness, round trip
-- **SimulatedMachineTests:** down and idle machines read zero load, vibration and rpm, the spindle cools slow, and every fake packet passes the parser
+- **SimulatedMachineTests:** phases run in order with rpm, load and vibration together, a cycle counts one part and only spindle-on time, tool wear pushes vibration to a warning (not critical), a fresh tool goes in after 4 parts, down and idle read zero, temp never jumps
+- **MTConnectTests:** parsing a Haas-style document, UNAVAILABLE values, faults, junk and DTD responses, writer/parser round trip, status and reading mappers
+- **OeeCalculatorTests:** textbook shift, perfect shift, capped performance, missing counters, all scrap
+- **ShiftTests:** which shift is on the clock (including overnight third shift), counting from first look, changeover reset, control counter reset, cutting never beats planned time
+- **StorageRetryPolicyTests:** retries blips then succeeds, gives up after 4 tries, real errors fail right away, delay doubles with 10 to 100 ms of jitter
 - **TelemetryServiceTests:** saves good packets, drops bad and unknown ones, updates keep id and time, stale detection
-- **EndpointTests:** real HTTP with `WebApplicationFactory` for health, ingest, machine CRUD, reading CRUD, dashboard
+- **EndpointTests:** real HTTP with `WebApplicationFactory` for health, ingest, machine CRUD, reading CRUD, dashboard with OEE, and the MTConnect feed
 - **BlobRepositoryIntegrationTests / TableRepositoryIntegrationTests:** both real repositories against Azurite in CI
 
 ## 6. Application Logging (15 pts)
 
 `ILogger<T>` everywhere it matters, all parameterized:
 
-- **Information:** every ingested reading, machine created/updated/deleted, storage ready, simulator started
-- **Warning:** threshold alerts, rejected packets, unknown machines, duplicate machines
-- **Error:** storage failures with the exception passed in, simulator tick failures, startup storage failures
-- Single-line console output so it reads clean in the Container Apps log stream (`az containerapp logs show`)
+- **Debug:** ingest start, MTConnect poll timing (on in Development)
+- **Information:** every ingested reading with its phase and how long it took, machine created/updated/deleted, storage ready, adapter started
+- **Warning:** threshold alerts, rejected packets, unknown machines, duplicate machines, slow writes (over 500 ms), storage retries, MTConnect feed or parse problems
+- **Error:** storage failures with the exception passed in, adapter poll failures, startup storage failures
+- **Scopes:** every reading's log lines carry a TraceId and MachineId, and adapter lines carry `Source mtconnect`
+- JSON console logs in production so the Container Apps log stream can be filtered by field (`az containerapp logs show`), plain single-line logs locally

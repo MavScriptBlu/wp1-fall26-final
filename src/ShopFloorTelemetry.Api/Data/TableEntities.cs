@@ -47,4 +47,11 @@ public class ReadingEntity : ITableEntity
     // tables can't hold a list, so reasons get glued together with a pipe
     public string AlertReasons { get; set; } = string.Empty;
     public DateTimeOffset RecordedAtUtc { get; set; }
+
+    // optional MTConnect extras, empty for plain POSTed readings
+    public string? Phase { get; set; }
+    public int? ShiftPartCount { get; set; }
+    public int? ShiftScrapCount { get; set; }
+    public double? ShiftCuttingSeconds { get; set; }
+    public double? ShiftPlannedSeconds { get; set; }
 }

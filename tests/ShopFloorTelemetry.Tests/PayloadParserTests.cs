@@ -196,4 +196,83 @@ public class PayloadParserTests
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, error => error.Contains("future"));
     }
+
+    /* -------------------- cycle phase and shift counters -------------------- */
+
+    [Theory]
+    [InlineData("Roughing", CuttingPhase.Roughing)]
+    [InlineData("finishing", CuttingPhase.Finishing)]
+    [InlineData(" AirCut ", CuttingPhase.AirCut)]
+    [InlineData("ToolChange", CuttingPhase.ToolChange)]
+    public void Parse_GoodPhase_IsCopiedOver(string phaseText, CuttingPhase expected)
+    {
+        ReadingPayload payload = TestData.GoodPayload();
+        payload.Phase = phaseText;
+
+        ParseResult result = _parser.Parse(payload);
+
+        Assert.True(result.IsValid);
+        Assert.Equal(expected, result.Reading!.Phase);
+    }
+
+    [Theory]
+    [InlineData("Drilling")]
+    [InlineData("2")]
+    public void Parse_UnknownPhase_IsRejected(string phaseText)
+    {
+        ReadingPayload payload = TestData.GoodPayload();
+        payload.Phase = phaseText;
+
+        ParseResult result = _parser.Parse(payload);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.Contains("Phase"));
+    }
+
+    [Fact]
+    public void Parse_NoPhaseOrCounters_StillValidSinceTheyAreOptional()
+    {
+        ParseResult result = _parser.Parse(TestData.GoodPayload());
+
+        Assert.True(result.IsValid);
+        Assert.Null(result.Reading!.Phase);
+        Assert.Null(result.Reading.ShiftPartCount);
+    }
+
+    [Fact]
+    public void Parse_FullSetOfShiftCounters_IsCopiedOver()
+    {
+        ReadingPayload payload = TestData.GoodPayload();
+        payload.ShiftPartCount = 6;
+        payload.ShiftScrapCount = 1;
+        payload.ShiftCuttingSeconds = 990;
+        payload.ShiftPlannedSeconds = 1200;
+
+        ParseResult result = _parser.Parse(payload);
+
+        Assert.True(result.IsValid);
+        Assert.Equal(6, result.Reading!.ShiftPartCount);
+        Assert.Equal(1, result.Reading.ShiftScrapCount);
+        Assert.Equal(990, result.Reading.ShiftCuttingSeconds);
+        Assert.Equal(1200, result.Reading.ShiftPlannedSeconds);
+    }
+
+    [Theory]
+    [InlineData(6, null, 990.0, 1200.0, "come as a set")]
+    [InlineData(-1, 0, 990.0, 1200.0, "negative")]
+    [InlineData(2, 3, 990.0, 1200.0, "ShiftScrapCount")]
+    [InlineData(6, 1, 1500.0, 1200.0, "ShiftCuttingSeconds")]
+    public void Parse_BrokenShiftCounters_AreRejected(int? parts, int? scrap, double? cutting, double? planned, string expectedText)
+    {
+        ReadingPayload payload = TestData.GoodPayload();
+        payload.ShiftPartCount = parts;
+        payload.ShiftScrapCount = scrap;
+        payload.ShiftCuttingSeconds = cutting;
+        payload.ShiftPlannedSeconds = planned;
+
+        ParseResult result = _parser.Parse(payload);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.Contains(expectedText));
+    }
 }

@@ -21,4 +21,11 @@ public class MachineReading
     public AlertLevel AlertLevel { get; set; }
     public List<string> AlertReasons { get; set; } = new List<string>();
     public DateTimeOffset RecordedAtUtc { get; set; }
+
+    // -------- optional, only filled when the reading came through the MTConnect adapter --------
+    public CuttingPhase? Phase { get; set; }
+    public int? ShiftPartCount { get; set; }
+    public int? ShiftScrapCount { get; set; }
+    public double? ShiftCuttingSeconds { get; set; }
+    public double? ShiftPlannedSeconds { get; set; }
 }

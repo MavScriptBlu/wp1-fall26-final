@@ -226,4 +226,55 @@ public class EndpointTests : IDisposable
         options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
         return options;
     }
+
+    /* -------------------- fake MTConnect agent and OEE -------------------- */
+
+    [Fact]
+    public async Task MTConnectCurrent_SimulatorOff_Returns404()
+    {
+        HttpResponseMessage response = await _client.GetAsync("/mtconnect/current");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task MTConnectCurrent_SimulatorOn_ServesXmlForEveryRegisteredMachine()
+    {
+        using TelemetryApiFactory simulatorFactory = new TelemetryApiFactory(simulatorEnabled: true);
+        using HttpClient simulatorClient = simulatorFactory.CreateClient();
+        await simulatorClient.PostAsJsonAsync("/api/machines", new MachineRequest { MachineId = "haas-vf2-01", DisplayName = "haas-vf2-01" });
+        await simulatorClient.PostAsJsonAsync("/api/machines", new MachineRequest { MachineId = "haas-st20-01", DisplayName = "haas-st20-01" });
+
+        HttpResponseMessage response = await simulatorClient.GetAsync("/mtconnect/current");
+        string xml = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/xml", response.Content.Headers.ContentType?.MediaType);
+        ShopFloorTelemetry.Api.MTConnect.MTConnectParseResult parsed = ShopFloorTelemetry.Api.MTConnect.MTConnectStreamParser.Parse(xml);
+        Assert.Empty(parsed.Errors);
+        Assert.Equal(new[] { "haas-st20-01", "haas-vf2-01" }, parsed.Devices.Select(device => device.MachineId).OrderBy(name => name));
+    }
+
+    [Fact]
+    public async Task Dashboard_ReadingWithShiftCounters_IncludesOee()
+    {
+        await SeedMachineAsync();
+        ReadingPayload payload = TestData.GoodPayload();
+        payload.Phase = "Roughing";
+        payload.ShiftPartCount = 4;
+        payload.ShiftScrapCount = 0;
+        payload.ShiftCuttingSeconds = 660;
+        payload.ShiftPlannedSeconds = 825;
+        await _client.PostAsJsonAsync("/api/readings", payload);
+
+        JsonElement tiles = await _client.GetFromJsonAsync<JsonElement>("/api/dashboard");
+        JsonElement tile = tiles.EnumerateArray().Single();
+
+        Assert.Equal("Roughing", tile.GetProperty("latestReading").GetProperty("phase").GetString());
+        JsonElement oee = tile.GetProperty("oee");
+        Assert.Equal(0.8, oee.GetProperty("availability").GetDouble());
+        Assert.Equal(1.0, oee.GetProperty("performance").GetDouble());
+        Assert.Equal(1.0, oee.GetProperty("quality").GetDouble());
+        Assert.Equal(0.8, oee.GetProperty("overall").GetDouble());
+    }
 }

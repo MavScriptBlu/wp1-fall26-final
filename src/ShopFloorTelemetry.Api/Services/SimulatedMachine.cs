@@ -4,143 +4,301 @@ namespace ShopFloorTelemetry.Api.Services;
 
 /* ==========================================================
    SIMULATED MACHINE
-   One fake machine that acts like a real one: runs, idles, goes down, cools off
+   One fake CNC that runs real part cycles: tool change, air cut, roughing, finishing
    ========================================================== */
 
 /// <summary>
-/// Holds one fake machine's gauges between ticks and moves them the way a real spindle would.
-/// Status gets decided FIRST, then the gauges follow it, so a Down packet never shows running numbers.
+/// A fake machine that moves one second at a time like a real spindle. Rpm, load and vibration step together
+/// with the phase, the tool wears out over a few parts (vibration creeps up until the next fresh tool),
+/// heat builds slow and sheds slower, and it counts cutting time, parts and scrap the way a control does.
 /// </summary>
 public class SimulatedMachine
 {
-    // -------- how a shop floor actually behaves --------
-    public const double AmbientTemperatureCelsius = 24.0;
-    public const double RunningTemperatureCelsius = 55.0;
+    // -------- the part cycle, in seconds --------
+    public const int ToolChangeSeconds = 15;
+    public const int AirCutSeconds = 20;
+    public const int RoughingSeconds = 110;
+    public const int FinishingSeconds = 35;
 
-    // a stopped spindle sheds heat slow, way slower than it builds it while cutting
-    public const double CoolDownRate = 0.06;
+    // ideal spindle-on time for one part with a sharp tool (air cut + roughing + finishing)
+    public const int IdealCuttingSecondsPerPart = AirCutSeconds + RoughingSeconds + FinishingSeconds;
 
-    // once it's down it stays down a few ticks, nobody fixes a crash in 10 seconds
-    public const int MinimumDownTicks = 4;
-    public const int MaximumDownTicks = 10;
+    // -------- tool wear --------
+    // a fresh tool roughs 4 parts (around 12 minutes), wearing a little every second it's in the cut
+    public const int ToolLifeParts = 4;
+    public const double WornOutAt = 1.0;
+
+    // once the tool is past this, the operator backs the feed off and roughing runs slower
+    public const double SlowdownWearLevel = 0.7;
+    public const double SlowdownFactor = 0.15;
+
+    // -------- heat --------
+    public const double AmbientTemperatureCelsius = 22.0;
+    public const double HeatUpSeconds = 240.0;
+    public const double CoolDownSeconds = 600.0;
+
+    // -------- how long the bad stuff lasts --------
+    public const int MinimumStopSeconds = 60;
+    public const int MaximumStopSeconds = 180;
+
+    // anything longer than this between looks and the machine just jumps ahead instead of replaying every second
+    private const int MaximumCatchUpSeconds = 3600;
+
+    private readonly Random _random;
+    private readonly double _breakdownChancePerPart;
+    private readonly double _idleChancePerPart;
+    private DateTimeOffset? _lastUpdatedUtc;
+    private int _secondsLeftInStop;
+    private long _clockSeconds;
+    private int _partsOnTool;
+    private readonly double _rippleOffset;
 
     public MachineStatus Status { get; private set; } = MachineStatus.Running;
-    public double Temperature { get; private set; } = 40.0;
-    public double Load { get; private set; } = 40.0;
-    public double Vibration { get; private set; } = 1.5;
+    public CuttingPhase Phase { get; private set; } = CuttingPhase.ToolChange;
+    public int SecondsIntoCycle { get; private set; }
+    public double ToolWear { get; private set; }
+    public double Temperature { get; private set; } = 35.0;
+    public double Load { get; private set; }
+    public double Vibration { get; private set; }
     public int SpindleSpeedRpm { get; private set; }
-    public int DownTicksLeft { get; private set; }
 
-    /// <summary>
-    /// Puts the machine straight into a breakdown. The simulator calls this on a spike, tests call it directly.
-    /// </summary>
-    public void BreakDown(Random random)
+    // running totals, the same counters a real control keeps
+    public long CuttingSeconds { get; private set; }
+    public int PartCount { get; private set; }
+    public int ScrapCount { get; private set; }
+    public int PartsOnTool => _partsOnTool;
+
+    /// <param name="random">Seeded in tests so every run takes the same path.</param>
+    /// <param name="startSecondsIntoCycle">Spreads machines out so they don't all tool change at once.</param>
+    public SimulatedMachine(Random random, int startSecondsIntoCycle = 0, double breakdownChancePerPart = 0.03, double idleChancePerPart = 0.05)
     {
-        Status = MachineStatus.Down;
-        DownTicksLeft = random.Next(MinimumDownTicks, MaximumDownTicks + 1);
-        StopSpindle();
+        _random = random;
+        _breakdownChancePerPart = breakdownChancePerPart;
+        _idleChancePerPart = idleChancePerPart;
+        SecondsIntoCycle = Math.Max(0, startSecondsIntoCycle) % (ToolChangeSeconds + AirCutSeconds + RoughingSeconds + FinishingSeconds);
+
+        // every machine's chip-load wave sits at its own spot so two machines in the same phase don't read identical
+        _rippleOffset = random.NextDouble() * Math.PI * 2.0;
+        ApplyPhaseOutputs();
     }
 
     /// <summary>
-    /// Moves the machine one tick forward. spikeChance is the odds of a hot, loaded, shaky or broken tick.
+    /// Total seconds in the current cycle. Roughing stretches out when a worn tool gets its feed backed off.
     /// </summary>
-    public void Advance(Random random, double spikeChance)
+    public int CurrentCycleSeconds => ToolChangeSeconds + AirCutSeconds + CurrentRoughingSeconds + FinishingSeconds;
+
+    private int CurrentRoughingSeconds => ToolWear >= SlowdownWearLevel
+        ? (int)Math.Round(RoughingSeconds * (1.0 + SlowdownFactor))
+        : RoughingSeconds;
+
+    /// <summary>
+    /// Moves the machine forward to "now", one second at a time. First call just starts the clock.
+    /// </summary>
+    public void AdvanceTo(DateTimeOffset nowUtc)
     {
-        UpdateStatus(random, spikeChance);
-
-        switch (Status)
+        if (_lastUpdatedUtc == null)
         {
-            case MachineStatus.Down:
-                // spindle's stopped: no load, no vibration, no rpm. temp is the only thing still coming down
-                StopSpindle();
-                Temperature += (AmbientTemperatureCelsius - Temperature) * CoolDownRate;
-                break;
-
-            case MachineStatus.Idle:
-                // powered up, spindle not turning: nothing's loading it or shaking it, so both sit flat at 0.
-                // temp still drifts down toward the room, with a hair of sensor wobble
-                StopSpindle();
-                Temperature += (AmbientTemperatureCelsius - Temperature) * CoolDownRate + Noise(random, 0.2);
-                break;
-
-            default:
-                SpindleSpeedRpm = random.Next(6000, 12000);
-                Temperature += (RunningTemperatureCelsius - Temperature) * 0.2 + Noise(random, 2.0);
-                Load += (60.0 - Load) * 0.3 + Noise(random, 6.0);
-                Vibration += (2.2 - Vibration) * 0.3 + Noise(random, 0.4);
-                ApplyRunningSpike(random, spikeChance);
-                break;
+            _lastUpdatedUtc = nowUtc;
+            return;
         }
 
-        Temperature = Math.Clamp(Temperature, 15.0, 120.0);
-        Load = Math.Clamp(Load, 0.0, 140.0);
-        Vibration = Math.Clamp(Vibration, 0.0, 20.0);
+        long elapsedSeconds = (long)Math.Floor((nowUtc - _lastUpdatedUtc.Value).TotalSeconds);
+        if (elapsedSeconds <= 0)
+        {
+            return;
+        }
+
+        long secondsToRun = Math.Min(elapsedSeconds, MaximumCatchUpSeconds);
+        for (long second = 0; second < secondsToRun; second++)
+        {
+            StepOneSecond();
+        }
+
+        _lastUpdatedUtc = _lastUpdatedUtc.Value.AddSeconds(elapsedSeconds);
     }
 
     /// <summary>
-    /// Turns the current gauges into the same packet a real machine would POST.
+    /// Puts the machine straight into a breakdown. Tests use it, and so does the random breakdown check.
     /// </summary>
-    public ReadingPayload ToPayload(string machineId) => new ReadingPayload
+    public void BreakDown()
     {
-        MachineId = machineId,
-        SpindleTemperatureCelsius = Math.Round(Temperature, 1),
-        SpindleLoadPercent = Math.Round(Load, 1),
-        VibrationMillimetersPerSecond = Math.Round(Vibration, 2),
-        SpindleSpeedRpm = SpindleSpeedRpm,
-        Status = Status.ToString()
-    };
+        Status = MachineStatus.Down;
+        _secondsLeftInStop = _random.Next(MinimumStopSeconds, MaximumStopSeconds + 1);
+        ApplyPhaseOutputs();
+    }
+
+    /// <summary>
+    /// One second of machine time. Everything else is built out of these.
+    /// </summary>
+    public void StepOneSecond()
+    {
+        _clockSeconds++;
+
+        if (Status != MachineStatus.Running)
+        {
+            _secondsLeftInStop--;
+            if (_secondsLeftInStop <= 0)
+            {
+                // back to work: a crash gets a fresh tool, and every restart begins at a tool change
+                if (Status == MachineStatus.Down)
+                {
+                    ToolWear = 0.0;
+                    _partsOnTool = 0;
+                }
+                Status = MachineStatus.Running;
+                SecondsIntoCycle = 0;
+            }
+        }
+        else
+        {
+            SecondsIntoCycle++;
+            if (SecondsIntoCycle >= CurrentCycleSeconds)
+            {
+                FinishPart();
+            }
+        }
+
+        ApplyPhaseOutputs();
+        ApplyHeat();
+
+        if (SpindleSpeedRpm > 0)
+        {
+            CuttingSeconds++;
+        }
+
+        // the tool only wears while it's actually in the material
+        if (Phase == CuttingPhase.Roughing)
+        {
+            ToolWear = Math.Min(WornOutAt, ToolWear + WornOutAt / (ToolLifeParts * (double)RoughingSeconds));
+        }
+    }
 
     /* -------------------- the moving parts -------------------- */
 
-    private void UpdateStatus(Random random, double spikeChance)
+    /// <summary>
+    /// End of a cycle: count the part, maybe scrap it, wear the tool, then roll for idle time or a breakdown.
+    /// </summary>
+    private void FinishPart()
     {
-        if (Status == MachineStatus.Down)
+        PartCount++;
+
+        // a worn tool makes more bad parts
+        double scrapChance = ToolWear >= 0.85 ? 0.08 : 0.02;
+        if (_random.NextDouble() < scrapChance)
         {
-            DownTicksLeft--;
-            if (DownTicksLeft <= 0)
-            {
-                // back up after the fix, but it starts out idle, not cutting
-                Status = MachineStatus.Idle;
-            }
-            return;
+            ScrapCount++;
         }
 
-        // rare breakdown, only out of a running machine
-        if (Status == MachineStatus.Running && random.NextDouble() < spikeChance / 4.0)
-        {
-            BreakDown(random);
-            return;
-        }
+        _partsOnTool++;
+        SecondsIntoCycle = 0;
 
-        // every so often an operator starts or finishes a job
-        if (random.NextDouble() < 0.05)
+        double roll = _random.NextDouble();
+        if (roll < _breakdownChancePerPart)
         {
-            Status = Status == MachineStatus.Running ? MachineStatus.Idle : MachineStatus.Running;
+            BreakDown();
+        }
+        else if (roll < _breakdownChancePerPart + _idleChancePerPart)
+        {
+            // waiting on material or an inspection, spindle off
+            Status = MachineStatus.Idle;
+            _secondsLeftInStop = _random.Next(MinimumStopSeconds, MaximumStopSeconds + 1);
         }
     }
 
-    private void ApplyRunningSpike(Random random, double spikeChance)
+    /// <summary>
+    /// Sets rpm, load and vibration for wherever the machine is. They always move together, never on their own.
+    /// </summary>
+    private void ApplyPhaseOutputs()
     {
-        if (random.NextDouble() >= spikeChance)
+        if (Status != MachineStatus.Running)
         {
+            Phase = CuttingPhase.None;
+            StopSpindle();
             return;
         }
 
-        int spikeKind = random.Next(0, 3);
-        switch (spikeKind)
+        Phase = PhaseAt(SecondsIntoCycle);
+
+        // a fresh tool goes in at the start of the tool change once the old one has done its parts
+        if (Phase == CuttingPhase.ToolChange && SecondsIntoCycle == 0 && _partsOnTool >= ToolLifeParts)
         {
-            case 0: Temperature += random.Next(18, 35); break;
-            case 1: Load += random.Next(25, 45); break;
-            default: Vibration += 3.0 + random.NextDouble() * 4.0; break;
+            ToolWear = 0.0;
+            _partsOnTool = 0;
         }
+
+        // chip-load ripple: a smooth wave, not random jitter
+        double ripple = Math.Sin(_clockSeconds * 1.7 + _rippleOffset);
+
+        switch (Phase)
+        {
+            case CuttingPhase.AirCut:
+                SpindleSpeedRpm = 10000;
+                Load = 11.0 + ripple * 0.5;
+                Vibration = 0.45;
+                break;
+
+            case CuttingPhase.Roughing:
+                // wear shows up late and fast: barely there on a fresh tool, past the warning line on a worn one
+                double wearCurve = Math.Pow(ToolWear, 3);
+                SpindleSpeedRpm = 6500;
+                Load = 68.0 + wearCurve * 12.0 + ripple * 2.5;
+                Vibration = 2.1 + wearCurve * 2.8 + ripple * 0.05;
+                break;
+
+            case CuttingPhase.Finishing:
+                SpindleSpeedRpm = 12000;
+                Load = 24.0 + ripple * 1.0;
+                Vibration = 0.85 + ToolWear * 0.4;
+                break;
+
+            default:
+                // tool change: spindle stopped
+                StopSpindle();
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Which phase a given second of the cycle falls in.
+    /// </summary>
+    public CuttingPhase PhaseAt(int secondsIntoCycle)
+    {
+        int airCutStart = ToolChangeSeconds;
+        int roughingStart = airCutStart + AirCutSeconds;
+        int finishingStart = roughingStart + CurrentRoughingSeconds;
+
+        if (secondsIntoCycle < airCutStart)
+        {
+            return CuttingPhase.ToolChange;
+        }
+        if (secondsIntoCycle < roughingStart)
+        {
+            return CuttingPhase.AirCut;
+        }
+        return secondsIntoCycle < finishingStart ? CuttingPhase.Roughing : CuttingPhase.Finishing;
+    }
+
+    /// <summary>
+    /// Spindle bearings heat up over a few minutes of cutting and take longer than that to cool back down.
+    /// </summary>
+    private void ApplyHeat()
+    {
+        double target = Phase switch
+        {
+            CuttingPhase.AirCut => 31.0,
+            CuttingPhase.Roughing => 51.0 + Math.Pow(ToolWear, 3) * 4.0,
+            CuttingPhase.Finishing => 44.0,
+            _ => AmbientTemperatureCelsius
+        };
+
+        double timeConstant = target > Temperature ? HeatUpSeconds : CoolDownSeconds;
+        Temperature += (target - Temperature) * (1.0 - Math.Exp(-1.0 / timeConstant));
     }
 
     private void StopSpindle()
     {
+        SpindleSpeedRpm = 0;
         Load = 0.0;
         Vibration = 0.0;
-        SpindleSpeedRpm = 0;
     }
-
-    private static double Noise(Random random, double spread) => (random.NextDouble() - 0.5) * spread;
 }

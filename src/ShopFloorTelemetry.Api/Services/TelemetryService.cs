@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Azure;
 using Microsoft.Extensions.Options;
 using ShopFloorTelemetry.Api.Data;
@@ -21,6 +22,8 @@ public class TelemetryService : ITelemetryService
     private readonly IPayloadParser _parser;
     private readonly IAlertEvaluator _alertEvaluator;
     private readonly AlertThresholdOptions _thresholds;
+    private readonly OeeOptions _oeeOptions;
+    private readonly StorageRetryPolicy _retryPolicy;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<TelemetryService> _logger;
 
@@ -29,6 +32,8 @@ public class TelemetryService : ITelemetryService
         IPayloadParser parser,
         IAlertEvaluator alertEvaluator,
         IOptions<AlertThresholdOptions> thresholds,
+        IOptions<OeeOptions> oeeOptions,
+        StorageRetryPolicy retryPolicy,
         TimeProvider timeProvider,
         ILogger<TelemetryService> logger)
     {
@@ -36,6 +41,8 @@ public class TelemetryService : ITelemetryService
         _parser = parser;
         _alertEvaluator = alertEvaluator;
         _thresholds = thresholds.Value;
+        _oeeOptions = oeeOptions.Value;
+        _retryPolicy = retryPolicy;
         _timeProvider = timeProvider;
         _logger = logger;
     }
@@ -47,6 +54,14 @@ public class TelemetryService : ITelemetryService
     /// </summary>
     public async Task<IngestResult> IngestAsync(ReadingPayload? payload, CancellationToken cancellationToken)
     {
+        // every log line about this packet carries the same TraceId and MachineId (Week 11 style scoped logging)
+        // a message-template scope reads clean in the console and still lands as separate TraceId/MachineId fields in JSON logs
+        using IDisposable? logScope = _logger.BeginScope("TraceId {TraceId} MachineId {MachineId}",
+            Activity.Current?.TraceId.ToString() ?? ActivityTraceId.CreateRandom().ToString(),
+            payload?.MachineId ?? "(none)");
+        Stopwatch stopwatch = Stopwatch.StartNew();
+        _logger.LogDebug("Ingest started for {MachineId}", payload?.MachineId ?? "(none)");
+
         ParseResult parseResult = _parser.Parse(payload);
         if (!parseResult.IsValid)
         {
@@ -72,7 +87,8 @@ public class TelemetryService : ITelemetryService
 
         try
         {
-            await _repository.AddReadingAsync(reading, cancellationToken);
+            // transient storage hiccups get jittered retries before this counts as a failure
+            await _retryPolicy.ExecuteAsync(token => _repository.AddReadingAsync(reading, token), "AddReading", cancellationToken);
         }
         catch (RequestFailedException exception)
         {
@@ -81,9 +97,15 @@ public class TelemetryService : ITelemetryService
             return new IngestResult { Outcome = IngestOutcome.StorageFailed, Errors = new List<string> { "Storage is having a moment. Try again." } };
         }
 
-        _logger.LogInformation("Ingested reading {ReadingId} from {MachineId}: {Temperature} C, {Load}% load, {Vibration} mm/s, {Status}, alert {AlertLevel}",
+        _logger.LogInformation("Ingested reading {ReadingId} from {MachineId}: {Temperature} C, {Load}% load, {Vibration} mm/s, {Status}, phase {Phase}, alert {AlertLevel} in {ElapsedMilliseconds} ms",
             reading.ReadingId, reading.MachineId, reading.SpindleTemperatureCelsius, reading.SpindleLoadPercent,
-            reading.VibrationMillimetersPerSecond, reading.Status, reading.AlertLevel);
+            reading.VibrationMillimetersPerSecond, reading.Status, reading.Phase?.ToString() ?? "none", reading.AlertLevel, stopwatch.ElapsedMilliseconds);
+
+        // Week 11 rule of thumb: anything slower than half a second is worth a Warning
+        if (stopwatch.ElapsedMilliseconds > 500)
+        {
+            _logger.LogWarning("Slow ingest for {MachineId}: {ElapsedMilliseconds} ms", reading.MachineId, stopwatch.ElapsedMilliseconds);
+        }
 
         return new IngestResult { Outcome = IngestOutcome.Accepted, Reading = reading };
     }
@@ -149,7 +171,9 @@ public class TelemetryService : ITelemetryService
             bool isStale = latestReading == null
                 || (now - latestReading.RecordedAtUtc).TotalSeconds > _thresholds.StaleAfterSeconds;
 
-            tiles.Add(new DashboardTile { Machine = machine, LatestReading = latestReading, IsStale = isStale });
+            OeeResult? oee = latestReading == null ? null : OeeCalculator.Calculate(latestReading, _oeeOptions.IdealCuttingSecondsPerPart);
+
+            tiles.Add(new DashboardTile { Machine = machine, LatestReading = latestReading, IsStale = isStale, Oee = oee });
         }
 
         return tiles;

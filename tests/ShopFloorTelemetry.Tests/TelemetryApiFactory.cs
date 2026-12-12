@@ -19,12 +19,21 @@ namespace ShopFloorTelemetry.Tests;
 /// </summary>
 public class TelemetryApiFactory : WebApplicationFactory<Program>
 {
+    private readonly bool _simulatorEnabled;
+
+    /// <param name="simulatorEnabled">On = the fake /mtconnect/current agent answers. The background adapter always stays off in tests.</param>
+    public TelemetryApiFactory(bool simulatorEnabled = false)
+    {
+        _simulatorEnabled = simulatorEnabled;
+    }
+
     public InMemoryTelemetryRepository Repository { get; } = new InMemoryTelemetryRepository();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.UseSetting("Simulator:Enabled", "false");
+        builder.UseSetting("Simulator:Enabled", _simulatorEnabled ? "true" : "false");
+        builder.UseSetting("MTConnect:AdapterEnabled", "false");
 
         // the client gets built but never called, the fake repo below takes every request
         builder.UseSetting("TableStorage:ConnectionString", "UseDevelopmentStorage=true");

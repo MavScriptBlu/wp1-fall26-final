@@ -88,6 +88,23 @@ public class PayloadParser : IPayloadParser
             errors.Add("RecordedAtUtc is in the future. Check the machine's clock.");
         }
 
+        // -------- optional MTConnect extras --------
+        CuttingPhase? phase = null;
+        if (!string.IsNullOrWhiteSpace(payload.Phase))
+        {
+            if (Enum.TryParse(payload.Phase.Trim(), ignoreCase: true, out CuttingPhase parsedPhase) && Enum.IsDefined(parsedPhase)
+                && !int.TryParse(payload.Phase.Trim(), out int _))
+            {
+                phase = parsedPhase;
+            }
+            else
+            {
+                errors.Add($"Phase '{payload.Phase}' isn't valid. Use ToolChange, AirCut, Roughing or Finishing.");
+            }
+        }
+
+        CheckShiftCounters(payload, errors);
+
         if (errors.Count > 0)
         {
             return ParseResult.Failure(errors);
@@ -102,10 +119,57 @@ public class PayloadParser : IPayloadParser
             VibrationMillimetersPerSecond = Math.Round(payload.VibrationMillimetersPerSecond!.Value, 2),
             SpindleSpeedRpm = payload.SpindleSpeedRpm!.Value,
             Status = status,
-            RecordedAtUtc = recordedAtUtc
+            RecordedAtUtc = recordedAtUtc,
+            Phase = phase,
+            ShiftPartCount = payload.ShiftPartCount,
+            ShiftScrapCount = payload.ShiftScrapCount,
+            ShiftCuttingSeconds = payload.ShiftCuttingSeconds,
+            ShiftPlannedSeconds = payload.ShiftPlannedSeconds
         };
 
         return ParseResult.Success(reading);
+    }
+
+    /// <summary>
+    /// Shift counters are optional, but if any show up they all have to, and they have to make sense together:
+    /// no negatives, scrap can't beat total parts, and the spindle can't cut longer than the shift has run.
+    /// </summary>
+    private static void CheckShiftCounters(ReadingPayload payload, List<string> errors)
+    {
+        bool anyPresent = payload.ShiftPartCount != null || payload.ShiftScrapCount != null
+            || payload.ShiftCuttingSeconds != null || payload.ShiftPlannedSeconds != null;
+        if (!anyPresent)
+        {
+            return;
+        }
+
+        if (payload.ShiftPartCount == null || payload.ShiftScrapCount == null
+            || payload.ShiftCuttingSeconds == null || payload.ShiftPlannedSeconds == null)
+        {
+            errors.Add("Shift counters come as a set: ShiftPartCount, ShiftScrapCount, ShiftCuttingSeconds and ShiftPlannedSeconds.");
+            return;
+        }
+
+        if (payload.ShiftPartCount < 0 || payload.ShiftScrapCount < 0 || payload.ShiftCuttingSeconds < 0 || payload.ShiftPlannedSeconds < 0)
+        {
+            errors.Add("Shift counters can't be negative.");
+        }
+
+        if (payload.ShiftScrapCount > payload.ShiftPartCount)
+        {
+            errors.Add("ShiftScrapCount can't be more than ShiftPartCount.");
+        }
+
+        // one second of slack for clocks that tick a hair apart
+        if (payload.ShiftCuttingSeconds > payload.ShiftPlannedSeconds + 1.0)
+        {
+            errors.Add("ShiftCuttingSeconds can't be more than ShiftPlannedSeconds.");
+        }
+
+        if (double.IsNaN(payload.ShiftCuttingSeconds.Value) || double.IsNaN(payload.ShiftPlannedSeconds.Value))
+        {
+            errors.Add("Shift times have to be real numbers.");
+        }
     }
 
     /// <summary>

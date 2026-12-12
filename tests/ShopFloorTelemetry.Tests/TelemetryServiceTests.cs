@@ -29,6 +29,8 @@ public class TelemetryServiceTests
             new PayloadParser(_clock),
             new AlertEvaluator(Microsoft.Extensions.Options.Options.Create(thresholds)),
             Microsoft.Extensions.Options.Options.Create(thresholds),
+            Microsoft.Extensions.Options.Options.Create(new OeeOptions()),
+            new StorageRetryPolicy(NullLogger<StorageRetryPolicy>.Instance, (wait, token) => Task.CompletedTask, new Random(1)),
             _clock,
             NullLogger<TelemetryService>.Instance);
 

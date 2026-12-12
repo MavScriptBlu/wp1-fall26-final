@@ -248,7 +248,12 @@ public class TableTelemetryRepository : ITelemetryRepository
         AlertReasons = string.IsNullOrEmpty(entity.AlertReasons)
             ? new List<string>()
             : entity.AlertReasons.Split(ReasonSeparator).ToList(),
-        RecordedAtUtc = entity.RecordedAtUtc
+        RecordedAtUtc = entity.RecordedAtUtc,
+        Phase = Enum.TryParse(entity.Phase, out CuttingPhase phase) ? phase : null,
+        ShiftPartCount = entity.ShiftPartCount,
+        ShiftScrapCount = entity.ShiftScrapCount,
+        ShiftCuttingSeconds = entity.ShiftCuttingSeconds,
+        ShiftPlannedSeconds = entity.ShiftPlannedSeconds
     };
 
     private static ReadingEntity ToEntity(MachineReading reading) => new ReadingEntity
@@ -262,6 +267,11 @@ public class TableTelemetryRepository : ITelemetryRepository
         Status = reading.Status.ToString(),
         AlertLevel = reading.AlertLevel.ToString(),
         AlertReasons = string.Join(ReasonSeparator, reading.AlertReasons),
-        RecordedAtUtc = reading.RecordedAtUtc
+        RecordedAtUtc = reading.RecordedAtUtc,
+        Phase = reading.Phase?.ToString(),
+        ShiftPartCount = reading.ShiftPartCount,
+        ShiftScrapCount = reading.ShiftScrapCount,
+        ShiftCuttingSeconds = reading.ShiftCuttingSeconds,
+        ShiftPlannedSeconds = reading.ShiftPlannedSeconds
     };
 }

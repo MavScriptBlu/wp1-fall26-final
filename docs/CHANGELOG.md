@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.3.0 - 2026-12-11
+
+### Added
+- Fake machines run a real cutting cycle: tool change, air cut, roughing and finishing, with rpm, load and vibration stepping together. Tool wear makes roughing load and vibration creep up over 4 parts until a fresh tool goes in, and a worn tool roughs a little slower and makes more scrap
+- Run time only counts spindle-on seconds, and every finished cycle counts a part
+- Fake MTConnect agent at `/mtconnect/current` (MTConnect Streams 2.0 XML) and an adapter that polls it and runs each machine through the normal ingest line
+- OEE for the current shift on every dashboard card, plus the cycle phase in the card footer and the history table
+- Shift calendar (6 AM, 2 PM, 10 PM Central) and shift counters that reset at each changeover
+- Jittered exponential retries on storage writes for 408, 429 and 5xx blips
+- TraceId and MachineId log scopes on every reading, ingest timing in the logs, JSON console logs in production
+- Tests for the cutting cycle, MTConnect parsing and mapping, OEE, shifts, retries and the new endpoint (186 tests total)
+
+### Changed
+- The old tick-based simulator is replaced by the MTConnect feed and adapter
+- Each fake machine starts at a different point in the cycle so they don't all cut in lockstep
+
 ## 1.2.2 - 2026-12-11
 
 ### Fixed
