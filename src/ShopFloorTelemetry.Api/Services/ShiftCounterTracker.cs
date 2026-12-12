@@ -12,7 +12,9 @@ namespace ShopFloorTelemetry.Api.Services;
 public class ShiftCounterTracker
 {
     private readonly ShiftCalendar _shiftCalendar;
+
     private readonly object _lock = new object();
+
     private readonly Dictionary<string, ShiftBaseline> _baselines = new Dictionary<string, ShiftBaseline>();
 
     public ShiftCounterTracker(ShiftCalendar shiftCalendar)

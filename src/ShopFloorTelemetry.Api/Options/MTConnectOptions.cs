@@ -14,6 +14,8 @@ public class MTConnectOptions
     public const string SectionName = "MTConnect";
 
     public bool AdapterEnabled { get; set; } = true;
+
     public string AgentUrl { get; set; } = string.Empty;
+
     public int PollSeconds { get; set; } = 10;
 }

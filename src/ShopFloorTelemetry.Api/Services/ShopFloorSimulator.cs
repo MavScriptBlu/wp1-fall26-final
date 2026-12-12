@@ -18,8 +18,11 @@ namespace ShopFloorTelemetry.Api.Services;
 public class ShopFloorSimulator
 {
     private readonly SimulatorOptions _options;
+
     private readonly TimeProvider _timeProvider;
+
     private readonly object _lock = new object();
+
     private readonly Dictionary<string, SimulatedMachine> _machines = new Dictionary<string, SimulatedMachine>();
 
     public ShopFloorSimulator(IOptions<SimulatorOptions> options, TimeProvider timeProvider)
@@ -92,6 +95,7 @@ public class ShopFloorSimulator
         {
             total = unchecked(total * 31 + character);
         }
+
         return Math.Abs(total % 100000);
     }
 }

@@ -23,8 +23,11 @@ public class TableTelemetryRepository : ITelemetryRepository
     private const int MaximumBatchSize = 100;
 
     private readonly TableServiceClient _tableServiceClient;
+
     private readonly TableClient _machinesTable;
+
     private readonly TableClient _readingsTable;
+
     private readonly ILogger<TableTelemetryRepository> _logger;
 
     public TableTelemetryRepository(TableServiceClient tableServiceClient, IOptions<TableStorageOptions> options, ILogger<TableTelemetryRepository> logger)
@@ -60,6 +63,7 @@ public class TableTelemetryRepository : ITelemetryRepository
             {
                 break;
             }
+
             return true;
         }
         catch (RequestFailedException exception)
@@ -71,6 +75,9 @@ public class TableTelemetryRepository : ITelemetryRepository
 
     /* -------------------- machines -------------------- */
 
+    /// <summary>
+    /// Every machine. They all live in one partition, so this is one quick read.
+    /// </summary>
     public async Task<List<Machine>> GetMachinesAsync(CancellationToken cancellationToken)
     {
         List<Machine> machines = new List<Machine>();
@@ -85,6 +92,9 @@ public class TableTelemetryRepository : ITelemetryRepository
         return machines.OrderBy(machine => machine.MachineId).ToList();
     }
 
+    /// <summary>
+    /// Point read on the machine id, or null if it's not there.
+    /// </summary>
     public async Task<Machine?> GetMachineAsync(string machineId, CancellationToken cancellationToken)
     {
         NullableResponse<MachineEntity> response = await _machinesTable.GetEntityIfExistsAsync<MachineEntity>(
@@ -109,6 +119,9 @@ public class TableTelemetryRepository : ITelemetryRepository
         }
     }
 
+    /// <summary>
+    /// Replaces a machine that already exists. False means there was nothing to update.
+    /// </summary>
     public async Task<bool> UpdateMachineAsync(Machine machine, CancellationToken cancellationToken)
     {
         try
@@ -123,6 +136,9 @@ public class TableTelemetryRepository : ITelemetryRepository
         }
     }
 
+    /// <summary>
+    /// Deletes the machine row. The delete endpoint clears its readings right after.
+    /// </summary>
     public async Task<bool> DeleteMachineAsync(string machineId, CancellationToken cancellationToken)
     {
         Response response = await _machinesTable.DeleteEntityAsync(MachineEntity.MachinePartition, machineId, ETag.All, cancellationToken);
@@ -161,6 +177,9 @@ public class TableTelemetryRepository : ITelemetryRepository
         return readings;
     }
 
+    /// <summary>
+    /// Point read on partition and row key, the cheapest lookup Table Storage has.
+    /// </summary>
     public async Task<MachineReading?> GetReadingAsync(string machineId, string readingId, CancellationToken cancellationToken)
     {
         NullableResponse<ReadingEntity> response = await _readingsTable.GetEntityIfExistsAsync<ReadingEntity>(
@@ -168,6 +187,9 @@ public class TableTelemetryRepository : ITelemetryRepository
         return response.HasValue && response.Value != null ? ToReading(response.Value) : null;
     }
 
+    /// <summary>
+    /// Replaces a reading in place. It can't create one by accident.
+    /// </summary>
     public async Task<bool> UpdateReadingAsync(MachineReading reading, CancellationToken cancellationToken)
     {
         try
@@ -181,6 +203,9 @@ public class TableTelemetryRepository : ITelemetryRepository
         }
     }
 
+    /// <summary>
+    /// Deletes one reading row. False means it was already gone.
+    /// </summary>
     public async Task<bool> DeleteReadingAsync(string machineId, string readingId, CancellationToken cancellationToken)
     {
         Response response = await _readingsTable.DeleteEntityAsync(machineId, readingId, ETag.All, cancellationToken);

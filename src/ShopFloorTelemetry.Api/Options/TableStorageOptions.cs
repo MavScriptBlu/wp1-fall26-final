@@ -14,7 +14,10 @@ public class TableStorageOptions
     public const string SectionName = "TableStorage";
 
     public string? ConnectionString { get; set; }
+
     public string? ServiceUri { get; set; }
+
     public string MachinesTableName { get; set; } = "Machines";
+
     public string ReadingsTableName { get; set; } = "Readings";
 }

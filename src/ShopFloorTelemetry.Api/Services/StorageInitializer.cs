@@ -24,6 +24,7 @@ public class StorageInitializer : IHostedService
     };
 
     private readonly IServiceScopeFactory _scopeFactory;
+
     private readonly ILogger<StorageInitializer> _logger;
 
     public StorageInitializer(IServiceScopeFactory scopeFactory, ILogger<StorageInitializer> logger)
@@ -55,6 +56,7 @@ public class StorageInitializer : IHostedService
             {
                 await repository.AddMachineAsync(machine, cancellationToken);
             }
+
             _logger.LogInformation("Seeded {MachineCount} starter machines into empty storage", StarterMachines.Count);
         }
         catch (Exception exception)
@@ -63,5 +65,8 @@ public class StorageInitializer : IHostedService
         }
     }
 
+    /// <summary>
+    /// Nothing to clean up on shutdown.
+    /// </summary>
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

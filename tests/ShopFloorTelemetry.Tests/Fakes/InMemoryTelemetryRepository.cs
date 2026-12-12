@@ -15,8 +15,11 @@ namespace ShopFloorTelemetry.Tests.Fakes;
 public class InMemoryTelemetryRepository : ITelemetryRepository
 {
     private readonly object _lock = new object();
+
     public Dictionary<string, Machine> Machines { get; } = new Dictionary<string, Machine>();
+
     public List<MachineReading> Readings { get; } = new List<MachineReading>();
+
     public bool IsReachable { get; set; } = true;
 
     public Task EnsureStorageReadyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
@@ -56,6 +59,7 @@ public class InMemoryTelemetryRepository : ITelemetryRepository
             {
                 return Task.FromResult(false);
             }
+
             Machines[machine.MachineId] = machine;
             return Task.FromResult(true);
         }
@@ -75,6 +79,7 @@ public class InMemoryTelemetryRepository : ITelemetryRepository
         {
             Readings.Add(reading);
         }
+
         return Task.CompletedTask;
     }
 
@@ -110,6 +115,7 @@ public class InMemoryTelemetryRepository : ITelemetryRepository
             {
                 return Task.FromResult(false);
             }
+
             Readings[index] = reading;
             return Task.FromResult(true);
         }

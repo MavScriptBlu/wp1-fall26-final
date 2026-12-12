@@ -78,6 +78,7 @@ public static class MTConnectDocumentWriter
         {
             element.SetAttributeValue(attribute.Name, attribute.Value);
         }
+
         return element;
     }
 

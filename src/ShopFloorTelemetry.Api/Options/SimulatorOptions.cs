@@ -17,5 +17,6 @@ public class SimulatorOptions
 
     // odds, checked once per finished part, that the machine breaks down or sits waiting on material
     public double BreakdownChancePerPart { get; set; } = 0.03;
+
     public double IdleChancePerPart { get; set; } = 0.05;
 }

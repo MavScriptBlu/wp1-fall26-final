@@ -18,7 +18,9 @@ namespace ShopFloorTelemetry.Tests;
 public class TelemetryServiceTests
 {
     private readonly InMemoryTelemetryRepository _repository = new InMemoryTelemetryRepository();
+
     private readonly FixedTimeProvider _clock = new FixedTimeProvider(TestData.FrozenNow);
+
     private readonly TelemetryService _service;
 
     public TelemetryServiceTests()

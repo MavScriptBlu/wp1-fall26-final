@@ -16,6 +16,7 @@ namespace ShopFloorTelemetry.Tests;
 public class StorageRetryPolicyTests
 {
     private readonly List<TimeSpan> _waits = new List<TimeSpan>();
+
     private readonly StorageRetryPolicy _policy;
 
     public StorageRetryPolicyTests()
@@ -42,6 +43,7 @@ public class StorageRetryPolicyTests
             {
                 throw new RequestFailedException(503, "Server busy");
             }
+
             return Task.CompletedTask;
         }, "test write", CancellationToken.None);
 

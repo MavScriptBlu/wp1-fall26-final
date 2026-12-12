@@ -26,8 +26,11 @@ public class BlobTelemetryRepository : ITelemetryRepository
     private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
 
     private readonly BlobContainerClient _container;
+
     private readonly string _machinesFolder;
+
     private readonly string _readingsFolder;
+
     private readonly ILogger<BlobTelemetryRepository> _logger;
 
     public BlobTelemetryRepository(BlobServiceClient blobServiceClient, IOptions<BlobStorageOptions> options, ILogger<BlobTelemetryRepository> logger)
@@ -70,6 +73,7 @@ public class BlobTelemetryRepository : ITelemetryRepository
             {
                 break;
             }
+
             return true;
         }
         catch (RequestFailedException exception)
@@ -81,6 +85,9 @@ public class BlobTelemetryRepository : ITelemetryRepository
 
     /* -------------------- machines -------------------- */
 
+    /// <summary>
+    /// Every machine file in the folder, sorted by id so the dashboard order never jumps around.
+    /// </summary>
     public async Task<List<Machine>> GetMachinesAsync(CancellationToken cancellationToken)
     {
         List<Machine> machines = new List<Machine>();
@@ -96,12 +103,21 @@ public class BlobTelemetryRepository : ITelemetryRepository
         return machines.OrderBy(machine => machine.MachineId).ToList();
     }
 
+    /// <summary>
+    /// One machine by id, or null if its file isn't there.
+    /// </summary>
     public Task<Machine?> GetMachineAsync(string machineId, CancellationToken cancellationToken) =>
         DownloadAsync<Machine>(MachinePath(machineId), cancellationToken);
 
+    /// <summary>
+    /// New machine file. False means that id is already taken.
+    /// </summary>
     public Task<bool> AddMachineAsync(Machine machine, CancellationToken cancellationToken) =>
         UploadNewAsync(MachinePath(machine.MachineId), machine, cancellationToken);
 
+    /// <summary>
+    /// Overwrites a machine that already exists. False means there was nothing to update.
+    /// </summary>
     public Task<bool> UpdateMachineAsync(Machine machine, CancellationToken cancellationToken) =>
         ReplaceExistingAsync(MachinePath(machine.MachineId), machine, cancellationToken);
 
@@ -157,12 +173,21 @@ public class BlobTelemetryRepository : ITelemetryRepository
         return readings;
     }
 
+    /// <summary>
+    /// One reading by machine and reading id, or null.
+    /// </summary>
     public Task<MachineReading?> GetReadingAsync(string machineId, string readingId, CancellationToken cancellationToken) =>
         DownloadAsync<MachineReading>(ReadingPath(machineId, readingId), cancellationToken);
 
+    /// <summary>
+    /// Replaces a reading in place. It can't create one by accident.
+    /// </summary>
     public Task<bool> UpdateReadingAsync(MachineReading reading, CancellationToken cancellationToken) =>
         ReplaceExistingAsync(ReadingPath(reading.MachineId, reading.ReadingId), reading, cancellationToken);
 
+    /// <summary>
+    /// Deletes one reading file. False means it was already gone.
+    /// </summary>
     public async Task<bool> DeleteReadingAsync(string machineId, string readingId, CancellationToken cancellationToken)
     {
         Response<bool> response = await _container.GetBlobClient(ReadingPath(machineId, readingId)).DeleteIfExistsAsync(cancellationToken: cancellationToken);

@@ -144,6 +144,9 @@ public static class MachineRequestValidator
         return errors;
     }
 
+    /// <summary>
+    /// Builds the stored machine from a request, with the id already cleaned up.
+    /// </summary>
     public static Machine ToMachine(string machineId, MachineRequest request) => new Machine
     {
         MachineId = machineId,
