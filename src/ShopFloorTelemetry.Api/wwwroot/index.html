@@ -3,56 +3,72 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#1d3a5e" />
   <title>Shop Floor Telemetry Hub</title>
+  <link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="dashboard.css" />
 </head>
 <body>
+  <a class="skip-link" href="#machine-grid">Skip to machines</a>
+
   <!-- ======================================================
-       HEADER: title, live dot, last refresh time
+       SHIFT BOARD: title, which shift is on, how much is left, live status
        ====================================================== -->
-  <header class="top-bar">
-    <div>
+  <header class="shift-board">
+    <div class="board-title">
       <h1>Shop Floor Telemetry Hub</h1>
-      <p class="subtitle">Live spindle temp, load and vibration for every machine on the floor</p>
+      <p class="board-subtitle">Spindle temp, load and vibration for every machine in the department</p>
     </div>
-    <div class="live-box">
+
+    <div class="shift-box" aria-live="off">
+      <p class="shift-name" id="shift-name">Shift</p>
+      <p class="shift-hours" id="shift-hours">&nbsp;</p>
+      <div class="shift-track" role="progressbar" id="shift-progress" aria-label="Shift progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="shift-fill" id="shift-fill"></div>
+      </div>
+    </div>
+
+    <p class="live-box">
       <span id="live-dot" class="live-dot" aria-hidden="true"></span>
       <span id="live-text">Connecting...</span>
-    </div>
+    </p>
   </header>
 
   <!-- ======================================================
-       SUMMARY: quick counts across the floor
+       FLOOR TALLY: how many machines are in each state right now
        ====================================================== -->
-  <section class="summary" aria-label="Floor summary">
-    <div class="summary-card summary-normal"><span class="summary-number" id="count-normal">0</span><span class="summary-label">Normal</span></div>
-    <div class="summary-card summary-warning"><span class="summary-number" id="count-warning">0</span><span class="summary-label">Warning</span></div>
-    <div class="summary-card summary-critical"><span class="summary-number" id="count-critical">0</span><span class="summary-label">Critical</span></div>
-    <div class="summary-card summary-stale"><span class="summary-number" id="count-stale">0</span><span class="summary-label">No recent data</span></div>
+  <section class="tally" aria-label="Machines by status">
+    <p class="tally-item"><span class="tally-lamp lamp-normal" aria-hidden="true"></span><span class="tally-number" id="count-normal">0</span><span class="tally-label">Running clean</span></p>
+    <p class="tally-item"><span class="tally-lamp lamp-warning" aria-hidden="true"></span><span class="tally-number" id="count-warning">0</span><span class="tally-label">Needs a look</span></p>
+    <p class="tally-item"><span class="tally-lamp lamp-critical" aria-hidden="true"></span><span class="tally-number" id="count-critical">0</span><span class="tally-label">Check it now</span></p>
+    <p class="tally-item"><span class="tally-lamp lamp-stale" aria-hidden="true"></span><span class="tally-number" id="count-stale">0</span><span class="tally-label">Not reporting</span></p>
   </section>
 
   <main class="layout">
     <!-- machine cards get drawn in here by dashboard.js -->
-    <section id="machine-grid" class="machine-grid" aria-live="polite"></section>
+    <section id="machine-grid" class="machine-grid" aria-live="polite" aria-label="Machines" tabindex="-1"></section>
 
     <!-- ======================================================
-         HISTORY PANEL: click a card to see its recent readings
+         RECENT READINGS: pick a machine to see its last 15 packets
          ====================================================== -->
-    <aside class="history-panel">
-      <h2 id="history-title">Pick a machine</h2>
-      <p class="muted" id="history-hint">Click any machine card to see its last 15 readings.</p>
-      <table class="history-table" id="history-table" hidden>
-        <thead>
-          <tr><th>Time</th><th>Temp C</th><th>Load %</th><th>Vib mm/s</th><th>Status</th><th>Alert</th></tr>
-        </thead>
-        <tbody id="history-body"></tbody>
-      </table>
+    <aside class="history-panel" aria-labelledby="history-title">
+      <h2 id="history-title">Recent readings</h2>
+      <p class="muted" id="history-hint">Pick a machine to see its last 15 readings here.</p>
+      <div class="table-scroll">
+        <table class="history-table" id="history-table" hidden>
+          <thead>
+            <tr><th scope="col">Time</th><th scope="col">Temp C</th><th scope="col">Load %</th><th scope="col">Vib mm/s</th><th scope="col">Doing</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
     </aside>
   </main>
 
   <footer class="footer">
-    Built by Blu for Web Programming 1 &middot; ASP.NET Core on Azure Container Apps &middot; Azure Storage &middot;
-    <a href="/health">/health</a>
+    <p>Built by Blu for Web Programming 1. Runs on ASP.NET Core in Azure Container Apps, with Azure Storage behind it.
+    <a href="/health">Health check</a></p>
   </footer>
 
   <script src="dashboard.js"></script>
