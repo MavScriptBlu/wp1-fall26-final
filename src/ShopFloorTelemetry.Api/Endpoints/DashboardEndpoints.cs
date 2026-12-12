@@ -15,6 +15,9 @@ namespace ShopFloorTelemetry.Api.Endpoints;
 /// </summary>
 public static class DashboardEndpoints
 {
+    /// <summary>
+    /// GET /api/dashboard for the cards and GET /api/thresholds so the page colors gauges with the same lines the server grades with.
+    /// </summary>
     public static IEndpointRouteBuilder MapDashboardEndpoints(this IEndpointRouteBuilder routes)
     {
         routes.MapGet("/api/dashboard", async (ITelemetryService telemetryService, CancellationToken cancellationToken) =>

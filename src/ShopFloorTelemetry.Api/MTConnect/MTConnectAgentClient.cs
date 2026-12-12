@@ -17,6 +17,9 @@ public class MTConnectAgentClient
         _httpClient = httpClient;
     }
 
+    /// <summary>
+    /// Pulls the raw /current XML. Parsing happens somewhere else so this stays easy to swap for a real agent.
+    /// </summary>
     public async Task<string> GetCurrentAsync(Uri agentUrl, CancellationToken cancellationToken)
     {
         using HttpResponseMessage response = await _httpClient.GetAsync(agentUrl, cancellationToken);

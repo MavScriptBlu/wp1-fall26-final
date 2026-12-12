@@ -16,6 +16,9 @@ namespace ShopFloorTelemetry.Api.Endpoints;
 /// </summary>
 public static class MTConnectEndpoints
 {
+    /// <summary>
+    /// GET /mtconnect/current, my fake MTConnect agent. It 404s when the simulator is off so nobody mistakes it for real machines.
+    /// </summary>
     public static IEndpointRouteBuilder MapMTConnectEndpoints(this IEndpointRouteBuilder routes)
     {
         routes.MapGet("/mtconnect/current", async (ShopFloorSimulator simulator, ITelemetryRepository repository,

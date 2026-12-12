@@ -105,6 +105,9 @@ public class BlobTelemetryRepository : ITelemetryRepository
     public Task<bool> UpdateMachineAsync(Machine machine, CancellationToken cancellationToken) =>
         ReplaceExistingAsync(MachinePath(machine.MachineId), machine, cancellationToken);
 
+    /// <summary>
+    /// Only deletes the machine's file. The delete endpoint clears its readings folder right after, so nothing gets left behind.
+    /// </summary>
     public async Task<bool> DeleteMachineAsync(string machineId, CancellationToken cancellationToken)
     {
         Response<bool> response = await _container.GetBlobClient(MachinePath(machineId)).DeleteIfExistsAsync(cancellationToken: cancellationToken);
@@ -113,6 +116,10 @@ public class BlobTelemetryRepository : ITelemetryRepository
 
     /* -------------------- readings -------------------- */
 
+    /// <summary>
+    /// Uploads with If-None-Match, so a reading can never overwrite one that's already there.
+    /// A 409 here means the id was already taken.
+    /// </summary>
     public async Task AddReadingAsync(MachineReading reading, CancellationToken cancellationToken)
     {
         bool added = await UploadNewAsync(ReadingPath(reading.MachineId, reading.ReadingId), reading, cancellationToken);

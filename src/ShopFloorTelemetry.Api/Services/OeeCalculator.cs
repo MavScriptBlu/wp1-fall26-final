@@ -13,6 +13,11 @@ namespace ShopFloorTelemetry.Api.Services;
 /// </summary>
 public static class OeeCalculator
 {
+    /// <summary>
+    /// OEE = Availability x Performance x Quality, each capped at 100%.
+    /// Availability = cutting time / planned time. Performance = parts x ideal cycle / cutting time. Quality = good parts / all parts.
+    /// Returns null until there's at least one part, because OEE off zero parts is meaningless.
+    /// </summary>
     public static OeeResult? Calculate(MachineReading reading, double idealCuttingSecondsPerPart)
     {
         if (reading.ShiftPlannedSeconds == null || reading.ShiftCuttingSeconds == null

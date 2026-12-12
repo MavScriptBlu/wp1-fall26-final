@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.3 - 2026-12-12
+
+### Changed
+- GitHub Actions bumped to versions that run on Node 24 (checkout v5, setup-dotnet v5, upload-artifact v6, azure/login v3), since GitHub dropped Node 20 from runners
+- Summary comments on the public methods that were missing them, mostly the why behind the tricky parts (OEE math, MTConnect parsing, retries, storage writes)
+
 ## 1.4.2 - 2026-12-11
 
 ### Added

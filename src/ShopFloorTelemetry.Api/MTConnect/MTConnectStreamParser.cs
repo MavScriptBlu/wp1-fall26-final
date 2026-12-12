@@ -16,6 +16,9 @@ namespace ShopFloorTelemetry.Api.MTConnect;
 /// </summary>
 public static class MTConnectStreamParser
 {
+    /// <summary>
+    /// Never throws. Bad XML, empty responses and nameless devices come back as errors so one broken poll can't kill the adapter.
+    /// </summary>
     public static MTConnectParseResult Parse(string? xml)
     {
         MTConnectParseResult result = new MTConnectParseResult();
