@@ -18,6 +18,7 @@ public class ShiftCalendar
     private static readonly TimeSpan FallbackOffset = TimeSpan.FromHours(-6);
 
     private readonly TimeZoneInfo? _timeZone;
+
     private readonly List<int> _startHours;
 
     public ShiftCalendar(IOptions<ShiftOptions> options)

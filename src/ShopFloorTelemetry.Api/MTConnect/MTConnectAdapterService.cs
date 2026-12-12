@@ -21,12 +21,19 @@ namespace ShopFloorTelemetry.Api.MTConnect;
 public class MTConnectAdapterService : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
+
     private readonly MTConnectAgentClient _agentClient;
+
     private readonly ShiftCounterTracker _shiftCounterTracker;
+
     private readonly MTConnectOptions _options;
+
     private readonly IServer _server;
+
     private readonly IHostApplicationLifetime _lifetime;
+
     private readonly TimeProvider _timeProvider;
+
     private readonly ILogger<MTConnectAdapterService> _logger;
 
     public MTConnectAdapterService(

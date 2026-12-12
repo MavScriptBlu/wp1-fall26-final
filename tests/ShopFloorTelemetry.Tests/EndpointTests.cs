@@ -18,6 +18,7 @@ namespace ShopFloorTelemetry.Tests;
 public class EndpointTests : IDisposable
 {
     private readonly TelemetryApiFactory _factory = new TelemetryApiFactory();
+
     private readonly HttpClient _client;
 
     public EndpointTests()

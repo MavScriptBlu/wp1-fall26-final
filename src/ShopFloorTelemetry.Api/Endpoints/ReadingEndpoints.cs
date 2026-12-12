@@ -15,6 +15,7 @@ namespace ShopFloorTelemetry.Api.Endpoints;
 public static class ReadingEndpoints
 {
     public const int DefaultTake = 20;
+
     public const int MaximumTake = 200;
 
     /// <summary>

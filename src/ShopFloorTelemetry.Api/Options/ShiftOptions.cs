@@ -13,5 +13,6 @@ public class ShiftOptions
     public const string SectionName = "Shifts";
 
     public string TimeZone { get; set; } = "America/Chicago";
+
     public List<int> StartHours { get; set; } = new List<int> { 6, 14, 22 };
 }

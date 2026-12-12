@@ -14,10 +14,15 @@ public class AlertThresholdOptions
     public const string SectionName = "AlertThresholds";
 
     public double SpindleTemperatureWarningCelsius { get; set; } = 70.0;
+
     public double SpindleTemperatureCriticalCelsius { get; set; } = 85.0;
+
     public double SpindleLoadWarningPercent { get; set; } = 85.0;
+
     public double SpindleLoadCriticalPercent { get; set; } = 100.0;
+
     public double VibrationWarningMillimetersPerSecond { get; set; } = 4.5;
+
     public double VibrationCriticalMillimetersPerSecond { get; set; } = 7.1;
 
     // if a machine hasn't checked in for this long, the dashboard grays it out

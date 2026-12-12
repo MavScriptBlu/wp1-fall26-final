@@ -16,12 +16,19 @@ public class PayloadParser : IPayloadParser
     // -------- physical limits --------
     // anything outside these isn't a hot machine, it's a broken sensor or garbage data
     public const double MinimumTemperatureCelsius = -40.0;
+
     public const double MaximumTemperatureCelsius = 250.0;
+
     public const double MinimumLoadPercent = 0.0;
+
     public const double MaximumLoadPercent = 150.0;
+
     public const double MinimumVibration = 0.0;
+
     public const double MaximumVibration = 100.0;
+
     public const int MinimumRpm = 0;
+
     public const int MaximumRpm = 60000;
 
     // a little clock drift between machines is normal, a packet from next week is not

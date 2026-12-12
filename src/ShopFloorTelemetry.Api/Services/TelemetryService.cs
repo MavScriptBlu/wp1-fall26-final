@@ -19,13 +19,21 @@ namespace ShopFloorTelemetry.Api.Services;
 public class TelemetryService : ITelemetryService
 {
     private readonly ITelemetryRepository _repository;
+
     private readonly IPayloadParser _parser;
+
     private readonly IAlertEvaluator _alertEvaluator;
+
     private readonly AlertThresholdOptions _thresholds;
+
     private readonly OeeOptions _oeeOptions;
+
     private readonly StorageRetryPolicy _retryPolicy;
+
     private readonly StatusChangeTracker _statusChangeTracker;
+
     private readonly TimeProvider _timeProvider;
+
     private readonly ILogger<TelemetryService> _logger;
 
     public TelemetryService(

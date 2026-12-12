@@ -19,6 +19,7 @@ REQUIRED_SETTINGS = [
 
 
 def main():
+    """Builds the whole container app config (image, identity, settings, scale) and PUTs it with az rest."""
     settings = os.environ
     missing = [name for name in REQUIRED_SETTINGS if not settings.get(name)]
     if missing:

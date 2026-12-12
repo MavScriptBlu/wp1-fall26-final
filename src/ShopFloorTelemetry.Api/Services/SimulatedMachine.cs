@@ -16,8 +16,11 @@ public class SimulatedMachine
 {
     // -------- the part cycle, in seconds --------
     public const int ToolChangeSeconds = 15;
+
     public const int AirCutSeconds = 20;
+
     public const int RoughingSeconds = 110;
+
     public const int FinishingSeconds = 35;
 
     // ideal spindle-on time for one part with a sharp tool (air cut + roughing + finishing)
@@ -26,46 +29,68 @@ public class SimulatedMachine
     // -------- tool wear --------
     // a fresh tool roughs 4 parts (around 12 minutes), wearing a little every second it's in the cut
     public const int ToolLifeParts = 4;
+
     public const double WornOutAt = 1.0;
 
     // once the tool is past this, the operator backs the feed off and roughing runs slower
     public const double SlowdownWearLevel = 0.7;
+
     public const double SlowdownFactor = 0.15;
 
     // -------- heat --------
     public const double AmbientTemperatureCelsius = 22.0;
+
     public const double HeatUpSeconds = 240.0;
+
     public const double CoolDownSeconds = 600.0;
 
     // -------- how long the bad stuff lasts --------
     public const int MinimumStopSeconds = 60;
+
     public const int MaximumStopSeconds = 180;
 
     // anything longer than this between looks and the machine just jumps ahead instead of replaying every second
     private const int MaximumCatchUpSeconds = 3600;
 
     private readonly Random _random;
+
     private readonly double _breakdownChancePerPart;
+
     private readonly double _idleChancePerPart;
+
     private DateTimeOffset? _lastUpdatedUtc;
+
     private int _secondsLeftInStop;
+
     private long _clockSeconds;
+
     private int _partsOnTool;
+
     private readonly double _rippleOffset;
 
     public MachineStatus Status { get; private set; } = MachineStatus.Running;
+
     public CuttingPhase Phase { get; private set; } = CuttingPhase.ToolChange;
+
     public int SecondsIntoCycle { get; private set; }
+
     public double ToolWear { get; private set; }
+
     public double Temperature { get; private set; } = 35.0;
+
     public double Load { get; private set; }
+
     public double Vibration { get; private set; }
+
     public int SpindleSpeedRpm { get; private set; }
 
     // running totals, the same counters a real control keeps
     public long CuttingSeconds { get; private set; }
+
     public int PartCount { get; private set; }
+
     public int ScrapCount { get; private set; }
+
     public int PartsOnTool => _partsOnTool;
 
     /// <param name="random">Seeded in tests so every run takes the same path.</param>
@@ -145,6 +170,7 @@ public class SimulatedMachine
                     ToolWear = 0.0;
                     _partsOnTool = 0;
                 }
+
                 Status = MachineStatus.Running;
                 SecondsIntoCycle = 0;
             }
@@ -271,10 +297,12 @@ public class SimulatedMachine
         {
             return CuttingPhase.ToolChange;
         }
+
         if (secondsIntoCycle < roughingStart)
         {
             return CuttingPhase.AirCut;
         }
+
         return secondsIntoCycle < finishingStart ? CuttingPhase.Roughing : CuttingPhase.Finishing;
     }
 

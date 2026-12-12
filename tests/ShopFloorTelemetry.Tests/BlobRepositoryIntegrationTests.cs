@@ -124,6 +124,7 @@ public class BlobRepositoryIntegrationTests
         {
             await repository.AddReadingAsync(ReadingAt(TestData.FrozenNow.AddSeconds(index), 50.0), CancellationToken.None);
         }
+
         MachineReading otherMachine = ReadingAt(TestData.FrozenNow, 50.0);
         otherMachine.MachineId = "haas-st20-01";
         await repository.AddReadingAsync(otherMachine, CancellationToken.None);

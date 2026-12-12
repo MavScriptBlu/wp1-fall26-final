@@ -11,8 +11,11 @@ namespace ShopFloorTelemetry.Api.Models;
 public class Machine
 {
     public string MachineId { get; set; } = string.Empty;
+
     public string DisplayName { get; set; } = string.Empty;
+
     public string MachineType { get; set; } = string.Empty;
+
     public string Location { get; set; } = string.Empty;
 }
 
@@ -22,7 +25,10 @@ public class Machine
 public class MachineRequest
 {
     public string? MachineId { get; set; }
+
     public string? DisplayName { get; set; }
+
     public string? MachineType { get; set; }
+
     public string? Location { get; set; }
 }
