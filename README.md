@@ -6,7 +6,7 @@ I picked this because I came from machining. Watching spindle temp and vibration
 
 **Live:** https://wp1-s06-api.calmground-75ec35e9.eastus2.azurecontainerapps.io (health check at `/health`)
 
-**Pathway:** Option 1, IoT & Hardware Telemetry Hub. Every change from the original plan (data tier, hosting, data source and the rest) is laid out with the reason in [docs/final-project-brief.md](docs/final-project-brief.md#changes-from-the-original-plan).
+**Pathway:** Option 1, IoT & Hardware Telemetry Hub. Every change from the original plan (data tier, hosting, data source and the rest) is laid out with the reason in [docs/final-project-brief.md](docs/final-project-brief.md#changes-from-the-brief).
 
 ## What's in it
 
@@ -16,8 +16,9 @@ I picked this because I came from machining. Watching spindle temp and vibration
   - **Table Storage** (`Azure.Data.Tables`): same contract, used locally and anywhere the app has table access
 - **Managed identity** for storage, no keys or connection strings in Azure
 - **Full CRUD** on machines and readings
-- **Live dashboard** at `/` that polls every 5 seconds: a shift board up top, and a card per machine with a real stack light, half-donut gauges and yellow and black hazard tape when something needs a person now. Fonts are Atkinson Hyperlegible and Barlow Condensed, served from the app itself (both under the SIL Open Font License, licenses in `wwwroot/fonts`)
+- **Live dashboard** at `/` that checks for new readings every 5 seconds: a shift board up top, and a card per machine with a real stack light, half-donut gauges and yellow and black hazard tape when something needs a person now. Fonts are Atkinson Hyperlegible and Barlow Condensed, served from the app itself (both under the SIL Open Font License, licenses in `wwwroot/fonts`)
 - **Fake machines that cut like real ones:** every part runs a tool change, air cut, roughing and finishing pass, with rpm, load and vibration moving together. The tool wears over 4 parts, so vibration and load creep up until a fresh tool goes in. Run time only counts while the spindle is turning, and every finished cycle counts a part (with the odd scrap)
+- **How often things update:** two different clocks. Each machine gets a new reading every 10 seconds on the live site (every 5 seconds when I run it locally), since that's how often the adapter polls the MTConnect feed. The dashboard page checks for new readings every 5 seconds, so on the live site every other check shows the same numbers. That's on purpose: a 10 second reading keeps storage writes down in the class subscription
 - **MTConnect, the way a real shop does it:** the fake machines serve their numbers at `/mtconnect/current` in MTConnect Streams XML (the format Haas and most modern controls speak), and a background adapter polls that feed and pushes each machine through the same ingest line as a POST. Pointing `MTConnect__AgentUrl` at a real agent is all it would take to watch real machines
 - **OEE per machine** for the current shift (6 AM, 2 PM, 10 PM changeovers): availability, performance and quality on every dashboard card. A stopped machine shows how long it's been down or idle, since that's what drags its availability down
 - **xUnit tests** (193 of them): parser edges, alert boundaries, key sorting, the cutting cycle, MTConnect parsing, OEE math, shift counters, retries, endpoint tests, and real Blob and Table Storage tests against Azurite
@@ -42,7 +43,7 @@ Then start the app:
 dotnet run --project src/ShopFloorTelemetry.Api
 ```
 
-Development settings already point at Azurite (`UseDevelopmentStorage=true`) and use the Table version. `Storage__Provider=Blob` flips it to the Blob version, same as Azure. Four starter machines get seeded on first run, and the adapter starts polling the fake MTConnect feed every 5 seconds.
+Development settings already point at Azurite (`UseDevelopmentStorage=true`) and use the Table version. `Storage__Provider=Blob` flips it to the Blob version, same as Azure. Four starter machines get seeded on first run, and the adapter starts polling the fake MTConnect feed every 5 seconds (it's 10 on the live site).
 
 ## Run the tests
 
@@ -101,6 +102,6 @@ Nothing secret lives in this repo. In Azure the container app gets its settings 
 | `Simulator__BreakdownChancePerPart` / `Simulator__IdleChancePerPart` | How often a fake machine goes down or sits idle after a part |
 | `MTConnect__AdapterEnabled` | `false` to stop the adapter from polling |
 | `MTConnect__AgentUrl` | Agent to poll. Blank = this app's own fake feed |
-| `MTConnect__PollSeconds` | How often the adapter polls (10 in Azure, 5 locally) |
+| `MTConnect__PollSeconds` | How often each machine gets a new reading (10 on the live site, 5 locally) |
 | `Oee__IdealCuttingSecondsPerPart` | The ideal cycle the performance number is measured against (165) |
 | `Shifts__TimeZone` / `Shifts__StartHours` | When shifts change over, for the OEE counters |

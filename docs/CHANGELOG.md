@@ -7,7 +7,7 @@
 - `statusSinceUtc` on each dashboard tile, from a new status change tracker (193 tests total)
 
 ### Changed
-- Project brief now has a full "Changes from the original plan" table: what the brief said, what I built, and why
+- Docs spell out the two update clocks: a new reading every 10 seconds live (5 locally), and the dashboard checking every 5 seconds
 
 ## 1.4.0 - 2026-12-11
 

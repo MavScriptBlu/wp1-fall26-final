@@ -5,7 +5,7 @@
 ```mermaid
 flowchart LR
     FakeMachines[Fake machines<br/>cutting cycle] --> Agent[/mtconnect/current<br/>MTConnect XML/]
-    Agent -->|polled every 10 s| Adapter[MTConnect adapter<br/>background service]
+    Agent -->|polled every 10 s live, 5 s locally| Adapter[MTConnect adapter<br/>background service]
     Adapter --> Service
     Machine[Real machine or curl] -->|POST /api/readings| Endpoints
     Endpoints[Minimal API endpoints] --> Service[TelemetryService]
@@ -13,7 +13,7 @@ flowchart LR
     Service --> Alerts[AlertEvaluator]
     Service --> Repo[ITelemetryRepository]
     Repo --> Storage[(Azure Blob Storage<br/>or Table Storage)]
-    Dashboard[Dashboard page] -->|polls /api/dashboard| Endpoints
+    Dashboard[Dashboard page] -->|checks /api/dashboard every 5 s| Endpoints
     Logs[ILogger] --> LogStream[Azure Log Stream]
 ```
 
@@ -28,6 +28,8 @@ This app does it the same way, just with fake machines:
 - `MTConnectAdapterService` polls the feed with a typed `HttpClient`, parses it (`MTConnectStreamParser`), works out this shift's counters (`ShiftCounterTracker`), maps each machine to a normal `ReadingPayload` and hands it to `TelemetryService`. From there it's identical to a POST.
 
 Swapping in a real machine is just pointing `MTConnect__AgentUrl` at its agent.
+
+**Two clocks, on purpose:** the adapter takes a new reading from every machine every 10 seconds on the live site (5 locally, set by `MTConnect__PollSeconds`). The dashboard page checks for new readings every 5 seconds. So live, a new reading shows up on every other check. The machines themselves move forward in real seconds no matter how often anyone looks.
 
 ## The ingest line
 
