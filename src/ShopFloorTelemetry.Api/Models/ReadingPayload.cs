@@ -12,10 +12,15 @@ namespace ShopFloorTelemetry.Api.Models;
 public class ReadingPayload
 {
     public string? MachineId { get; set; }
+
     public double? SpindleTemperatureCelsius { get; set; }
+
     public double? SpindleLoadPercent { get; set; }
+
     public double? VibrationMillimetersPerSecond { get; set; }
+
     public int? SpindleSpeedRpm { get; set; }
+
     public string? Status { get; set; }
 
     // optional. if the machine doesn't send a time we stamp it when it lands
@@ -24,8 +29,12 @@ public class ReadingPayload
     // -------- optional extras from the MTConnect adapter --------
     // where the part cycle is (ToolChange, AirCut, Roughing, Finishing) and this shift's counters for OEE
     public string? Phase { get; set; }
+
     public int? ShiftPartCount { get; set; }
+
     public int? ShiftScrapCount { get; set; }
+
     public double? ShiftCuttingSeconds { get; set; }
+
     public double? ShiftPlannedSeconds { get; set; }
 }

@@ -20,14 +20,20 @@ public class MTConnectDeviceSnapshot
     public bool HasFault { get; set; }
 
     public string? Phase { get; set; }
+
     public double? SpindleSpeedRpm { get; set; }
+
     public double? SpindleLoadPercent { get; set; }
+
     public double? SpindleTemperatureCelsius { get; set; }
+
     public double? VibrationMillimetersPerSecond { get; set; }
 
     // running totals straight off the control
     public int? PartCountAll { get; set; }
+
     public int? PartCountBad { get; set; }
+
     public double? CuttingTimeSeconds { get; set; }
 
     public DateTimeOffset? TimestampUtc { get; set; }

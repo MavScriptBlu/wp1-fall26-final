@@ -14,6 +14,7 @@ namespace ShopFloorTelemetry.Tests;
 public class StatusChangeTrackerTests
 {
     private readonly StatusChangeTracker _tracker = new StatusChangeTracker();
+
     private static readonly DateTimeOffset Start = TestData.FrozenNow;
 
     [Fact]

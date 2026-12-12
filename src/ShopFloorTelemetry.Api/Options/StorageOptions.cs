@@ -11,7 +11,9 @@ namespace ShopFloorTelemetry.Api.Options;
 public class StorageOptions
 {
     public const string SectionName = "Storage";
+
     public const string TableProvider = "Table";
+
     public const string BlobProvider = "Blob";
 
     public string Provider { get; set; } = TableProvider;

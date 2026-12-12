@@ -134,5 +134,6 @@ public static class MTConnectStreamParser
 public class MTConnectParseResult
 {
     public List<MTConnectDeviceSnapshot> Devices { get; } = new List<MTConnectDeviceSnapshot>();
+
     public List<string> Errors { get; } = new List<string>();
 }

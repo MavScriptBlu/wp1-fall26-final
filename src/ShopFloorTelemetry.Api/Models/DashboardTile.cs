@@ -12,7 +12,9 @@ namespace ShopFloorTelemetry.Api.Models;
 public class DashboardTile
 {
     public Machine Machine { get; set; } = new Machine();
+
     public MachineReading? LatestReading { get; set; }
+
     public bool IsStale { get; set; }
 
     // null until the machine has finished its first part this shift

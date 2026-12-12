@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.4 - 2026-12-12
+
+### Changed
+- Blank lines between members and blocks everywhere, so the code isn't crammed together
+- Summaries on the rest of the public methods (both repositories, ParseResult, endpoints) and on the few properties whose names don't explain themselves
+- Comments in appsettings.json, appsettings.Development.json, both .csproj files and the deploy script, which had next to none
+
 ## 1.4.3 - 2026-12-12
 
 ### Changed

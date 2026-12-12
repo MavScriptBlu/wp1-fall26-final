@@ -20,5 +20,6 @@ public interface IAlertEvaluator
 public class AlertEvaluation
 {
     public AlertLevel Level { get; init; } = AlertLevel.Normal;
+
     public List<string> Reasons { get; init; } = new List<string>();
 }

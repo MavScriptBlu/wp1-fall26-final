@@ -14,6 +14,7 @@ namespace ShopFloorTelemetry.Api.Services;
 public static partial class IdentifierRules
 {
     public const int MinimumLength = 3;
+
     public const int MaximumLength = 40;
 
     [GeneratedRegex("^[a-z0-9][a-z0-9-]*[a-z0-9]$")]

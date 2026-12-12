@@ -22,10 +22,15 @@ public interface ITelemetryService
 public class IngestResult
 {
     public IngestOutcome Outcome { get; init; }
+
     public MachineReading? Reading { get; init; }
+
     public List<string> Errors { get; init; } = new List<string>();
 }
 
+/// <summary>
+/// How an ingest went, so the endpoint knows which status code to send back.
+/// </summary>
 public enum IngestOutcome
 {
     Accepted,

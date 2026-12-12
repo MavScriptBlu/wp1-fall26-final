@@ -15,6 +15,7 @@ namespace ShopFloorTelemetry.Api.Services;
 public class StatusChangeTracker
 {
     private readonly Dictionary<string, StatusSince> _statusByMachine = new Dictionary<string, StatusSince>(StringComparer.OrdinalIgnoreCase);
+
     private readonly object _lock = new object();
 
     /// <summary>

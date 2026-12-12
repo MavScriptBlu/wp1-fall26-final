@@ -19,7 +19,9 @@ public class StorageRetryPolicy
     private static readonly int[] TransientStatusCodes = { 0, 408, 429, 500, 502, 503, 504 };
 
     private readonly ILogger<StorageRetryPolicy> _logger;
+
     private readonly Func<TimeSpan, CancellationToken, Task> _delay;
+
     private readonly Random _random;
 
     public StorageRetryPolicy(ILogger<StorageRetryPolicy> logger)

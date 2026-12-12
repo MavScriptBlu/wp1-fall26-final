@@ -14,7 +14,9 @@ public class BlobStorageOptions
     public const string SectionName = "BlobStorage";
 
     public string? ConnectionString { get; set; }
+
     public string? ServiceUri { get; set; }
+
     public string ContainerName { get; set; } = "uploads";
 
     // folder inside the container so telemetry files never mix with anything else in there
