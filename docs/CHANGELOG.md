@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.5 - 2026-12-13
+
+### Changed
+- README spells out that the dashboard only reads. Adding, editing and deleting are API calls (the .http file, Postman or curl), and the API table now says where each route can be used
+
 ## 1.4.4 - 2026-12-12
 
 ### Changed

@@ -15,7 +15,7 @@ I picked this because I came from machining. Watching spindle temp and vibration
   - **Blob Storage** (`Azure.Storage.Blobs`): what runs in the class subscription, every machine and reading is a JSON file
   - **Table Storage** (`Azure.Data.Tables`): same contract, used locally and anywhere the app has table access
 - **Managed identity** for storage, no keys or connection strings in Azure
-- **Full CRUD** on machines and readings
+- **Full CRUD** on machines and readings through the API (the dashboard itself only reads, see [API at a glance](#api-at-a-glance))
 - **Live dashboard** at `/` that checks for new readings every 5 seconds: a shift board up top, and a card per machine with a real stack light, half-donut gauges and yellow and black hazard tape when something needs a person now. Fonts are Atkinson Hyperlegible and Barlow Condensed, served from the app itself (both under the SIL Open Font License, licenses in `wwwroot/fonts`)
 - **Fake machines that cut like real ones:** every part runs a tool change, air cut, roughing and finishing pass, with rpm, load and vibration moving together. The tool wears over 4 parts, so vibration and load creep up until a fresh tool goes in. Run time only counts while the spindle is turning, and every finished cycle counts a part (with the odd scrap)
 - **How often things update:** two different clocks. Each machine gets a new reading every 10 seconds on the live site (every 5 seconds when I run it locally), since that's how often the adapter polls the MTConnect feed. The dashboard page checks for new readings every 5 seconds, so on the live site every other check shows the same numbers. That's on purpose: a 10 second reading keeps storage writes down in the class subscription
@@ -61,24 +61,29 @@ dotnet test
 
 ## API at a glance
 
-| Method | Route | What it does |
-| --- | --- | --- |
-| GET | `/health` | Healthy / Unhealthy based on storage |
-| POST | `/api/readings` | Ingest one packet |
-| GET | `/api/machines` | List machines |
-| GET | `/api/machines/{machineId}` | One machine |
-| POST | `/api/machines` | Register a machine |
-| PUT | `/api/machines/{machineId}` | Edit a machine |
-| DELETE | `/api/machines/{machineId}` | Delete a machine and its readings |
-| GET | `/api/machines/{machineId}/readings?take=20` | Newest readings, newest first |
-| GET | `/api/machines/{machineId}/readings/{readingId}` | One reading |
-| PUT | `/api/machines/{machineId}/readings/{readingId}` | Fix a reading (alert gets re-graded) |
-| DELETE | `/api/machines/{machineId}/readings/{readingId}` | Delete a reading |
-| GET | `/api/dashboard` | One tile per machine with its latest reading |
-| GET | `/api/thresholds` | The alert lines the dashboard colors with |
-| GET | `/mtconnect/current` | The fake machines as an MTConnect Streams document (404 when the simulator is off) |
+**Heads up: the dashboard only reads.** It shows the machines, their latest readings and the recent readings for whichever card you click. There are no buttons on the page to add, edit or delete anything.
 
-Sample calls are in [src/ShopFloorTelemetry.Api/ShopFloorTelemetry.Api.http](src/ShopFloorTelemetry.Api/ShopFloorTelemetry.Api.http).
+Everything marked **API only** below is a real route on the live site, but you hit it with a tool, not the page: the [.http file](src/ShopFloorTelemetry.Api/ShopFloorTelemetry.Api.http) in VS Code, Postman, or curl. The readings on the board come in on their own from the fake MTConnect machines, so nobody has to post anything for the dashboard to move.
+
+| Method | Route | What it does | Where |
+| --- | --- | --- | --- |
+| GET | `/` | The dashboard | Browser |
+| GET | `/health` | Healthy / Unhealthy based on storage | Browser |
+| GET | `/api/dashboard` | One tile per machine with its latest reading | Dashboard uses it |
+| GET | `/api/thresholds` | The alert lines the dashboard colors with | Dashboard uses it |
+| GET | `/api/machines/{machineId}/readings?take=20` | Newest readings, newest first | Dashboard uses it |
+| GET | `/mtconnect/current` | The fake machines as an MTConnect Streams document (404 when the simulator is off) | Browser |
+| GET | `/api/machines` | List machines | Browser or API |
+| GET | `/api/machines/{machineId}` | One machine | Browser or API |
+| GET | `/api/machines/{machineId}/readings/{readingId}` | One reading | Browser or API |
+| POST | `/api/readings` | Ingest one packet | API only |
+| POST | `/api/machines` | Register a machine | API only |
+| PUT | `/api/machines/{machineId}` | Edit a machine | API only |
+| DELETE | `/api/machines/{machineId}` | Delete a machine and its readings | API only |
+| PUT | `/api/machines/{machineId}/readings/{readingId}` | Fix a reading (alert gets re-graded) | API only |
+| DELETE | `/api/machines/{machineId}/readings/{readingId}` | Delete a reading | API only |
+
+Ready-to-run calls for every route are in [src/ShopFloorTelemetry.Api/ShopFloorTelemetry.Api.http](src/ShopFloorTelemetry.Api/ShopFloorTelemetry.Api.http). Change `@host` at the top to the live URL to run them against Azure.
 
 ## Docs
 
