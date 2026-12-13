@@ -24,11 +24,11 @@ public static class DashboardEndpoints
         {
             List<DashboardTile> tiles = await telemetryService.GetDashboardAsync(cancellationToken);
             return Results.Ok(tiles);
-        }).WithTags("Dashboard");
+        }).WithTags("Dashboard").WithSummary("One tile per machine with its latest reading and OEE");
 
         // the front end reads the same numbers the server grades with, so colors never disagree
         routes.MapGet("/api/thresholds", (IOptions<AlertThresholdOptions> thresholds) => Results.Ok(thresholds.Value))
-            .WithTags("Dashboard");
+            .WithTags("Dashboard").WithSummary("The alert lines the dashboard colors gauges with");
 
         return routes;
     }

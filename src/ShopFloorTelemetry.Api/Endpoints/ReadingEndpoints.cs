@@ -23,13 +23,13 @@ public static class ReadingEndpoints
     /// </summary>
     public static IEndpointRouteBuilder MapReadingEndpoints(this IEndpointRouteBuilder routes)
     {
-        routes.MapPost("/api/readings", IngestAsync).WithTags("Readings");
+        routes.MapPost("/api/readings", IngestAsync).WithTags("Readings").WithSummary("Send in one telemetry packet");
 
         RouteGroupBuilder group = routes.MapGroup("/api/machines/{machineId}/readings").WithTags("Readings");
-        group.MapGet("/", GetRecentAsync);
-        group.MapGet("/{readingId}", GetOneAsync);
-        group.MapPut("/{readingId}", ReplaceAsync);
-        group.MapDelete("/{readingId}", DeleteAsync);
+        group.MapGet("/", GetRecentAsync).WithSummary("Newest readings for a machine, newest first");
+        group.MapGet("/{readingId}", GetOneAsync).WithSummary("One reading");
+        group.MapPut("/{readingId}", ReplaceAsync).WithSummary("Fix a reading (the alert gets re-graded)");
+        group.MapDelete("/{readingId}", DeleteAsync).WithSummary("Delete a reading");
 
         return routes;
     }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 - 2026-12-13
+
+### Added
+- Swagger page at `/swagger` so every route (adds, edits, deletes included) can be tried from the browser on the live site, since the dashboard only reads
+- OpenAPI doc at `/openapi/v1.json` with a plain summary on every route
+- "Try the API" link in the dashboard footer
+- Tests that the OpenAPI doc lists every route and the Swagger page loads (195 tests total)
+
 ## 1.4.4 - 2026-12-12
 
 ### Changed

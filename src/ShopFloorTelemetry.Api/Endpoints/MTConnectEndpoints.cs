@@ -33,7 +33,7 @@ public static class MTConnectEndpoints
             List<MTConnectDeviceSnapshot> snapshots = simulator.GetSnapshots(machines.Select(machine => machine.MachineId));
             string xml = MTConnectDocumentWriter.Write(snapshots, timeProvider.GetUtcNow());
             return Results.Text(xml, "application/xml");
-        }).WithTags("MTConnect");
+        }).WithTags("MTConnect").WithSummary("The fake machines as an MTConnect Streams document (404 when the simulator is off)");
 
         return routes;
     }

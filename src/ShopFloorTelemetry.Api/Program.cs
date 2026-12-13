@@ -125,6 +125,18 @@ builder.Services.AddHostedService<MTConnectAdapterService>();
 builder.Services.AddHealthChecks().AddCheck<StorageHealthCheck>("storage");
 builder.Services.AddProblemDetails();
 
+/* -------------------- api docs -------------------- */
+// the dashboard only reads, so /swagger is where anyone (my instructor included) can try every route from the browser
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, context, cancellationToken) =>
+    {
+        document.Info.Title = "Shop Floor Telemetry Hub API";
+        document.Info.Description = "Machines, readings, the dashboard feed and the fake MTConnect agent.";
+        return Task.CompletedTask;
+    });
+});
+
 WebApplication app = builder.Build();
 
 /* -------------------- pipeline -------------------- */
@@ -132,7 +144,16 @@ app.UseExceptionHandler();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-app.MapHealthChecks("/health");
+// on in every environment on purpose: there's no auth (scope guardrail) and this is a class demo
+app.MapOpenApi();
+app.UseSwaggerUI(options =>
+{
+    options.SwaggerEndpoint("/openapi/v1.json", "Shop Floor Telemetry Hub API");
+    options.RoutePrefix = "swagger";
+    options.DocumentTitle = "Shop Floor Telemetry Hub API";
+});
+
+app.MapHealthChecks("/health").WithTags("Health");
 app.MapMachineEndpoints();
 app.MapReadingEndpoints();
 app.MapDashboardEndpoints();

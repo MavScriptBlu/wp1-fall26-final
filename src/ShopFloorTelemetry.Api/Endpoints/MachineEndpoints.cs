@@ -21,11 +21,11 @@ public static class MachineEndpoints
     {
         RouteGroupBuilder group = routes.MapGroup("/api/machines").WithTags("Machines");
 
-        group.MapGet("/", GetAllAsync);
-        group.MapGet("/{machineId}", GetOneAsync);
-        group.MapPost("/", CreateAsync);
-        group.MapPut("/{machineId}", UpdateAsync);
-        group.MapDelete("/{machineId}", DeleteAsync);
+        group.MapGet("/", GetAllAsync).WithSummary("List every machine");
+        group.MapGet("/{machineId}", GetOneAsync).WithSummary("One machine");
+        group.MapPost("/", CreateAsync).WithSummary("Register a machine");
+        group.MapPut("/{machineId}", UpdateAsync).WithSummary("Edit a machine");
+        group.MapDelete("/{machineId}", DeleteAsync).WithSummary("Delete a machine and all its readings");
 
         return group;
     }

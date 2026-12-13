@@ -21,7 +21,7 @@ I picked this because I came from machining. Watching spindle temp and vibration
 - **How often things update:** two different clocks. Each machine gets a new reading every 10 seconds on the live site (every 5 seconds when I run it locally), since that's how often the adapter polls the MTConnect feed. The dashboard page checks for new readings every 5 seconds, so on the live site every other check shows the same numbers. That's on purpose: a 10 second reading keeps storage writes down in the class subscription
 - **MTConnect, the way a real shop does it:** the fake machines serve their numbers at `/mtconnect/current` in MTConnect Streams XML (the format Haas and most modern controls speak), and a background adapter polls that feed and pushes each machine through the same ingest line as a POST. Pointing `MTConnect__AgentUrl` at a real agent is all it would take to watch real machines
 - **OEE per machine** for the current shift (6 AM, 2 PM, 10 PM changeovers): availability, performance and quality on every dashboard card. A stopped machine shows how long it's been down or idle, since that's what drags its availability down
-- **xUnit tests** (193 of them): parser edges, alert boundaries, key sorting, the cutting cycle, MTConnect parsing, OEE math, shift counters, retries, endpoint tests, and real Blob and Table Storage tests against Azurite
+- **xUnit tests** (195 of them): parser edges, alert boundaries, key sorting, the cutting cycle, MTConnect parsing, OEE math, shift counters, retries, endpoint tests, and real Blob and Table Storage tests against Azurite
 - **Structured logging** with `ILogger<T>` at Debug, Information, Warning and Error. Every reading gets a TraceId and MachineId scope, ingest timing is logged (Warning when a write runs slow), and production writes JSON logs so the Container Apps log stream can be filtered by field
 - **Retries with jitter** on storage writes: blips like 429 and 503 get retried with doubling waits plus a little random wait, real errors fail right away
 - **GitHub Actions**: build, test, build the image, then push and deploy to Azure only if the tests pass (OIDC login, no stored password)
@@ -61,6 +61,9 @@ dotnet test
 
 ## API at a glance
 
+Every route below can be tried right in the browser at [`/swagger`](https://wp1-s06-api.calmground-75ec35e9.eastus2.azurecontainerapps.io/swagger). The dashboard itself only reads, so Swagger is where the adds, edits and deletes happen. The raw OpenAPI doc is at `/openapi/v1.json`.
+
+
 | Method | Route | What it does |
 | --- | --- | --- |
 | GET | `/health` | Healthy / Unhealthy based on storage |
@@ -76,6 +79,8 @@ dotnet test
 | DELETE | `/api/machines/{machineId}/readings/{readingId}` | Delete a reading |
 | GET | `/api/dashboard` | One tile per machine with its latest reading |
 | GET | `/api/thresholds` | The alert lines the dashboard colors with |
+| GET | `/swagger` | Try every route from the browser |
+| GET | `/openapi/v1.json` | The OpenAPI doc Swagger reads |
 | GET | `/mtconnect/current` | The fake machines as an MTConnect Streams document (404 when the simulator is off) |
 
 Sample calls are in [src/ShopFloorTelemetry.Api/ShopFloorTelemetry.Api.http](src/ShopFloorTelemetry.Api/ShopFloorTelemetry.Api.http).

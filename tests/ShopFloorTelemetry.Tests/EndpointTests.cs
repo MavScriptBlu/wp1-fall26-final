@@ -297,4 +297,29 @@ public class EndpointTests : IDisposable
         Assert.Equal("Down", tile.GetProperty("latestReading").GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.String, tile.GetProperty("statusSinceUtc").ValueKind);
     }
+
+    /* -------------------- api docs -------------------- */
+
+    [Fact]
+    public async Task OpenApi_ListsEveryRouteTheReadmeTalksAbout()
+    {
+        JsonElement document = await _client.GetFromJsonAsync<JsonElement>("/openapi/v1.json");
+        JsonElement paths = document.GetProperty("paths");
+
+        Assert.Equal("Shop Floor Telemetry Hub API", document.GetProperty("info").GetProperty("title").GetString());
+        foreach (string route in new[] { "/api/readings", "/api/machines", "/api/machines/{machineId}", "/api/machines/{machineId}/readings",
+            "/api/machines/{machineId}/readings/{readingId}", "/api/dashboard", "/api/thresholds", "/mtconnect/current" })
+        {
+            Assert.True(paths.TryGetProperty(route, out JsonElement _), $"{route} is missing from the OpenAPI doc");
+        }
+    }
+
+    [Fact]
+    public async Task SwaggerPage_LoadsInTheBrowser()
+    {
+        HttpResponseMessage response = await _client.GetAsync("/swagger/index.html");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("swagger", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+    }
 }
